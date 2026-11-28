@@ -35,7 +35,7 @@ if (tagInput && tagList && addTagButton && shopForm) {
 
         const hiddenField = document.createElement("input");
         hiddenField.type = "hidden";
-        hiddenField.name = "tags";
+        hiddenField.name = "tag";
         hiddenField.value = tagName;
 
         chip.append(label, removeButton, hiddenField);
