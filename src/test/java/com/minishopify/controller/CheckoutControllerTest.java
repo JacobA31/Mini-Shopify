@@ -1,5 +1,32 @@
 package com.minishopify.controller;
 
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.stream.Stream;
+
+import static org.hamcrest.Matchers.containsString;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
+import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.test.web.servlet.MockMvc;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
+
 import com.minishopify.exception.EmptyCartException;
 import com.minishopify.exception.InsufficientInventoryException;
 import com.minishopify.exception.OrderNotFoundException;
@@ -10,27 +37,6 @@ import com.minishopify.model.Product;
 import com.minishopify.model.Shop;
 import com.minishopify.service.CartService;
 import com.minishopify.service.CheckoutService;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.MethodSource;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
-import org.springframework.dao.OptimisticLockingFailureException;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.springframework.test.util.ReflectionTestUtils;
-import org.springframework.test.web.servlet.MockMvc;
-
-import java.math.BigDecimal;
-import java.time.LocalDateTime;
-import java.util.stream.Stream;
-
-import static org.hamcrest.Matchers.containsString;
-import static org.mockito.Mockito.inOrder;
-import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.when;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(CheckoutController.class)
 class CheckoutControllerTest {
@@ -45,21 +51,32 @@ class CheckoutControllerTest {
     @Test
     void successfulCheckoutClearsCartAfterServiceReturnsAndRedirectsToConfirmation() throws Exception {
         CustomerOrder order = order();
-        when(checkoutService.checkout()).thenReturn(order);
+        when(checkoutService.checkout(null)).thenReturn(order);
 
         mockMvc.perform(post("/checkout"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/checkout/confirmation/7"));
 
         var calls = inOrder(checkoutService, cartService);
-        calls.verify(checkoutService).checkout();
+        calls.verify(checkoutService).checkout(null);
         calls.verify(cartService).clearCart();
+    }
+
+    @Test
+    void checkoutRecordsTheLoggedInCustomer() throws Exception {
+        CustomerOrder order = order();
+        when(checkoutService.checkout("alice")).thenReturn(order);
+
+        mockMvc.perform(post("/checkout").principal(() -> "alice"))
+                .andExpect(redirectedUrl("/checkout/confirmation/7"));
+
+        verify(checkoutService).checkout("alice");
     }
 
     @ParameterizedTest
     @MethodSource("checkoutErrors")
     void rejectedCheckoutShowsErrorAndPreservesCart(RuntimeException error) throws Exception {
-        when(checkoutService.checkout()).thenThrow(error);
+        when(checkoutService.checkout(null)).thenThrow(error);
 
         mockMvc.perform(post("/checkout"))
                 .andExpect(status().is3xxRedirection())
@@ -76,7 +93,7 @@ class CheckoutControllerTest {
 
     @Test
     void concurrentInventoryChangeShowsFriendlyErrorAndPreservesCart() throws Exception {
-        when(checkoutService.checkout()).thenThrow(new OptimisticLockingFailureException("stale version"));
+        when(checkoutService.checkout(null)).thenThrow(new OptimisticLockingFailureException("stale version"));
 
         mockMvc.perform(post("/checkout"))
                 .andExpect(redirectedUrl("/cart"))

@@ -1,5 +1,12 @@
 package com.minishopify.service;
 
+import java.time.LocalDateTime;
+import java.util.HashMap;
+import java.util.Map;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.minishopify.exception.EmptyCartException;
 import com.minishopify.exception.InsufficientInventoryException;
 import com.minishopify.exception.OrderNotFoundException;
@@ -9,12 +16,6 @@ import com.minishopify.model.OrderLine;
 import com.minishopify.model.Product;
 import com.minishopify.repository.CustomerOrderRepository;
 import com.minishopify.repository.ProductRepository;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.time.LocalDateTime;
-import java.util.HashMap;
-import java.util.Map;
 
 /** Runs the simulated purchase and inventory updates as one database transaction. */
 @Service
@@ -31,9 +32,15 @@ public class CheckoutService {
         this.customerOrderRepository = customerOrderRepository;
     }
 
-    /** Checks current stock, reduces inventory, and saves the order atomically. */
+    /** Checks out without a logged-in customer; the order won't appear in anyone's order history. */
     @Transactional
     public CustomerOrder checkout() {
+        return checkout(null);
+    }
+
+    /** Checks current stock, reduces inventory, and saves the order for this customer atomically. */
+    @Transactional
+    public CustomerOrder checkout(String customerUsername) {
         Map<Long, Integer> cartItems = cart.getItems();
         if (cartItems.isEmpty()) {
             throw new EmptyCartException();
@@ -58,7 +65,7 @@ public class CheckoutService {
             }
         }
 
-        CustomerOrder order = new CustomerOrder(LocalDateTime.now());
+        CustomerOrder order = new CustomerOrder(LocalDateTime.now(), customerUsername);
         for (Map.Entry<Long, Integer> item : cartItems.entrySet()) {
             Product product = productsById.get(item.getKey());
             int quantity = item.getValue();
