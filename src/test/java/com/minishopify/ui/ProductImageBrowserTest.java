@@ -85,16 +85,18 @@ class ProductImageBrowserTest {
 
         // the customer catalog shows the picture
         openCatalog();
-        assertThat(driver.findElements(CATALOG_IMAGE)).hasSize(1);
+        assertThat(driver.findElement(CATALOG_IMAGE).getDomAttribute("src")).endsWith("/image");
 
         driver.get(baseUrl() + "/shops/" + shop.getId() + "/products");
         wait.until(ExpectedConditions.elementToBeClickable(EDIT_LINK)).click();
         form.removeCurrentImage().save();
+
         wait.until(ExpectedConditions.elementToBeClickable(EDIT_LINK));
 
+        // the catalog still lists the product, now with the placeholder instead of its picture
         openCatalog();
         assertThat(driver.findElement(By.cssSelector(".product-card h3")).getText()).isEqualTo("Dark Roast");
-        assertThat(driver.findElements(CATALOG_IMAGE)).isEmpty();
+        assertThat(driver.findElement(CATALOG_IMAGE).getDomAttribute("src")).endsWith("/images/placeholder.svg");
     }
 
     private void openCatalog() {

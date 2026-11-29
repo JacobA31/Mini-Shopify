@@ -175,3 +175,10 @@ body {
     color: #fff;
     cursor: pointer;
 }
+
+.product-image {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    border-radius: 6px;
+}

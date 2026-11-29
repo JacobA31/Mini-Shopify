@@ -20,10 +20,7 @@
         <li th:each="item : ${catalog.items}" class="product-card"
             th:classappend="${item.inStock} ? '' : 'out-of-stock'">
             <h3 th:text="${item.name}">Product name</h3>
-            <img th:if="${item.hasImage()}"
-                 th:src="@{/products/{id}/image(id=${item.id})}"
-                 th:alt="${item.name}"
-                 width="160">
+            <img th:replace="~{fragments/product-image :: thumb(${item.id}, ${item.hasImage()}, ${item.name}, 160)}">
             <p th:if="${item.description}" th:text="${item.description}">Description</p>
             <p class="price" th:text="'$' + ${#numbers.formatDecimal(item.price, 1, 'COMMA', 2, 'POINT')}">$0.00</p>
             <p class="stock" th:if="${item.inStock}" th:text="${item.inventory} + ' in stock'">3 in stock</p>
