@@ -42,6 +42,19 @@ H2 file that survives restarts and redeploys. The schema comes from the Flyway m
 `src/main/resources/db/migration`: **if you change an entity, add a migration**
 (see [CONTRIBUTING.md](CONTRIBUTING.md#changing-the-database-schema)).
 
+### Demo accounts
+
+Anyone can browse, search, and fill a cart without logging in. Creating and editing shops and
+products needs a **merchant** account, and checking out needs a **customer** account. Register your
+own at `/register`, or use the demo accounts that are created on startup (locally and on the live app):
+
+| Role     | Username        | Password      |
+|----------|-----------------|---------------|
+| Merchant | `demo-merchant` | `merchant123` |
+| Customer | `demo-customer` | `customer123` |
+
+They are defined in `config/DemoDataSeeder`; keep this table in sync with it.
+
 ### End-to-end browser tests (Playwright)
 
 The Java tests never run JavaScript or click through pages in a browser,however, the Playwright tests in
@@ -179,6 +192,18 @@ classDiagram
         int quantity
         BigDecimal unitPrice
     }
+    class UserAccount {
+        Long id
+        String username
+        String passwordHash
+        Role role
+    }
+    class Role {
+        <<enumeration>>
+        MERCHANT
+        CUSTOMER
+    }
+    UserAccount --> Role : role
     Shop "*" -- "*" Tag : tags
     Product "*" --> "1" Shop : shop
     CustomerOrder "1" *-- "1..*" OrderLine
@@ -227,6 +252,12 @@ erDiagram
         DECIMAL unit_price "precision 10, scale 2"
         BIGINT customer_order_id FK
         BIGINT product_id FK
+    }
+    USER_ACCOUNTS {
+        BIGINT id PK
+        VARCHAR(30) username UK "stored in lowercase"
+        VARCHAR(100) password_hash "BCrypt hash"
+        VARCHAR(20) role "MERCHANT or CUSTOMER"
     }
 
     SHOPS ||--o{ SHOP_TAGS : has
