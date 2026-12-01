@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('My orders')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="container">
+    <h1>My orders</h1>
+
+    <p th:if="${#lists.isEmpty(orders)}" class="muted">
+        You haven't placed any orders yet. <a th:href="@{/}">Find a shop</a> to start shopping.
+    </p>
+
+    <table th:unless="${#lists.isEmpty(orders)}" class="cart-table">
+        <thead>
+        <tr>
+            <th scope="col">Order</th>
+            <th scope="col">Placed</th>
+            <th scope="col">Items</th>
+            <th scope="col">Total</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="order : ${orders}">
+            <td><a th:href="@{/orders/{id}(id=${order.id})}" th:text="'Order #' + ${order.id}">Order #1</a></td>
+            <td th:text="${#temporals.format(order.placedAt, 'yyyy-MM-dd HH:mm')}">2026-11-27 15:30</td>
+            <td th:text="${order.itemCount}">3</td>
+            <td th:text="'$' + ${#numbers.formatDecimal(order.total, 1, 'COMMA', 2, 'POINT')}">$0.00</td>
+        </tr>
+        </tbody>
+    </table>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>
