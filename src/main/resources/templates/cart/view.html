@@ -27,7 +27,7 @@
         <tr th:each="line : ${cart.lines}">
             <td>
                 <img th:replace="~{fragments/product-image :: thumb(${line.productId}, ${line.hasImage()}, ${line.productName}, 60)}">
-                <strong th:text="${line.productName}">Product</strong><br>
+                <strong><a th:href="@{/products/{id}(id=${line.productId})}" th:text="${line.productName}">Product</a></strong>
                 <a class="muted" th:href="@{/shops/{id}/catalog(id=${line.shopId})}"
                    th:text="${line.shopName}">Shop</a>
             </td>

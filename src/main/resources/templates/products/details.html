@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head(${product.name})}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="container">
+    <p><a th:href="@{/shops/{id}/catalog(id=${product.shopId})}">&larr; Back to the shop</a></p>
+
+    <div class="product-details">
+        <img th:replace="~{fragments/product-image :: thumb(${product.id}, ${product.hasImage()}, ${product.name}, 320)}">
+
+        <div class="product-info">
+            <h1 th:text="${product.name}">Product name</h1>
+            <p class="muted">Sold by
+                <a th:href="@{/shops/{id}/catalog(id=${product.shopId})}" th:text="${product.shopName}">Shop</a>
+            </p>
+            <p th:if="${product.description != null and !#strings.isEmpty(product.description)}"
+               th:text="${product.description}">Description</p>
+            <p class="price" th:text="'$' + ${#numbers.formatDecimal(product.price, 1, 'COMMA', 2, 'POINT')}">$0.00</p>
+            <p class="stock" th:if="${product.inStock}" th:text="${product.inventory} + ' in stock'">3 in stock</p>
+            <p class="stock" th:unless="${product.inStock}">Out of stock</p>
+
+            <form class="inline-form" th:if="${product.inStock}" th:action="@{/cart/add}" method="post">
+                <input type="hidden" name="productId" th:value="${product.id}">
+                <input type="hidden" name="shopId" th:value="${product.shopId}">
+                <label for="quantity">Quantity</label>
+                <input type="number" id="quantity" name="quantity" value="1" min="1" th:max="${product.inventory}">
+                <button type="submit">Add to cart</button>
+            </form>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>
