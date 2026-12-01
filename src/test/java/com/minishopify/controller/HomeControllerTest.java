@@ -1,5 +1,7 @@
 package com.minishopify.controller;
 
+import com.minishopify.config.SecurityConfig;
+import org.springframework.context.annotation.Import;
 import com.minishopify.model.Shop;
 import com.minishopify.model.Tag;
 import com.minishopify.service.ShopService;
@@ -23,6 +25,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * Example web-layer test: {@code @WebMvcTest} starts only the MVC layer for one controller,
  * so it is fast. Services the controller needs are replaced with {@code @MockitoBean}.
  */
+@Import(SecurityConfig.class)
 @WebMvcTest(HomeController.class)
 class HomeControllerTest {
 

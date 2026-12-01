@@ -1,5 +1,9 @@
 package com.minishopify.controller;
 
+import com.minishopify.config.SecurityConfig;
+import org.springframework.context.annotation.Import;
+import org.springframework.security.test.context.support.WithMockUser;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import com.minishopify.exception.EmptyCartException;
 import com.minishopify.exception.InsufficientInventoryException;
 import com.minishopify.exception.OrderNotFoundException;
@@ -32,6 +36,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+@Import(SecurityConfig.class)
+@WithMockUser(roles = "CUSTOMER")
 @WebMvcTest(CheckoutController.class)
 class CheckoutControllerTest {
 
@@ -47,7 +53,7 @@ class CheckoutControllerTest {
         CustomerOrder order = order();
         when(checkoutService.checkout()).thenReturn(order);
 
-        mockMvc.perform(post("/checkout"))
+        mockMvc.perform(post("/checkout").with(csrf()))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/checkout/confirmation/7"));
 
@@ -61,7 +67,7 @@ class CheckoutControllerTest {
     void rejectedCheckoutShowsErrorAndPreservesCart(RuntimeException error) throws Exception {
         when(checkoutService.checkout()).thenThrow(error);
 
-        mockMvc.perform(post("/checkout"))
+        mockMvc.perform(post("/checkout").with(csrf()))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/cart"))
                 .andExpect(flash().attribute("cartError", error.getMessage()));
@@ -78,7 +84,7 @@ class CheckoutControllerTest {
     void concurrentInventoryChangeShowsFriendlyErrorAndPreservesCart() throws Exception {
         when(checkoutService.checkout()).thenThrow(new OptimisticLockingFailureException("stale version"));
 
-        mockMvc.perform(post("/checkout"))
+        mockMvc.perform(post("/checkout").with(csrf()))
                 .andExpect(redirectedUrl("/cart"))
                 .andExpect(flash().attribute("cartError",
                         "Inventory changed while checking out. Please review your cart and try again."));
