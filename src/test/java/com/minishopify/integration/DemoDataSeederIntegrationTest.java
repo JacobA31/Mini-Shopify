@@ -6,16 +6,20 @@ import com.minishopify.model.Shop;
 import com.minishopify.repository.ProductRepository;
 import com.minishopify.repository.ShopRepository;
 import com.minishopify.repository.TagRepository;
+import com.minishopify.repository.UserAccountRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 
+import java.net.CookieManager;
+import java.net.CookiePolicy;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -48,6 +52,9 @@ class DemoDataSeederIntegrationTest {
 
     @Autowired
     private TagRepository tagRepository;
+
+    @Autowired
+    private UserAccountRepository userAccountRepository;
 
     private final HttpClient http = HttpClient.newHttpClient();
 
@@ -88,6 +95,7 @@ class DemoDataSeederIntegrationTest {
         long shops = shopRepository.count();
         long products = productRepository.count();
         long tags = tagRepository.count();
+        long accounts = userAccountRepository.count();
 
         seeder.run(null);
 
@@ -95,6 +103,22 @@ class DemoDataSeederIntegrationTest {
         assertThat(shopRepository.count()).isEqualTo(shops);
         assertThat(productRepository.count()).isEqualTo(products);
         assertThat(tagRepository.count()).isEqualTo(tags);
+        assertThat(userAccountRepository.count()).isEqualTo(accounts);
+    }
+
+    @Test
+    void demoAccountsListedInTheReadmeCanLogIn() throws Exception {
+        Map<String, String> readmeAccounts = Map.of("demo-merchant", "merchant123", "demo-customer", "customer123");
+        for (Map.Entry<String, String> account : readmeAccounts.entrySet()) {
+            HttpClient browser = HttpClient.newBuilder()
+                    .cookieHandler(new CookieManager(null, CookiePolicy.ACCEPT_ALL))
+                    .build();
+
+            HttpResponse<String> response = WebLogin.logIn(account.getKey(), account.getValue(), browser, port);
+
+            assertThat(response.statusCode()).isEqualTo(302);
+            assertThat(response.headers().firstValue("Location").orElseThrow()).doesNotContain("error");
+        }
     }
 
     @Test

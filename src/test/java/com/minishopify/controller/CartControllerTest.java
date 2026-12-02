@@ -1,5 +1,8 @@
 package com.minishopify.controller;
 
+import com.minishopify.config.SecurityConfig;
+import org.springframework.context.annotation.Import;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import java.math.BigDecimal;
 import java.util.List;
 
@@ -28,6 +31,7 @@ import com.minishopify.exception.ProductNotFoundException;
 import com.minishopify.service.CartService;
 
 /** Web-layer test: only the MVC layer for CartController, with the service mocked. */
+@Import(SecurityConfig.class)
 @WebMvcTest(CartController.class)
 class CartControllerTest {
 
@@ -67,7 +71,7 @@ class CartControllerTest {
     void addRedirectsBackToCatalogWithMessage() throws Exception {
         when(cartService.addToCart(10L, 2)).thenReturn("Butter tarts");
 
-        mockMvc.perform(post("/cart/add").param("productId", "10").param("quantity", "2").param("shopId", "1"))
+        mockMvc.perform(post("/cart/add").with(csrf()).param("productId", "10").param("quantity", "2").param("shopId", "1"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/shops/1/catalog"))
                 .andExpect(flash().attribute("cartMessage", "Added 2 × Butter tarts to your cart."));
@@ -77,7 +81,7 @@ class CartControllerTest {
     void addDefaultsToQuantityOne() throws Exception {
         when(cartService.addToCart(10L, 1)).thenReturn("Butter tarts");
 
-        mockMvc.perform(post("/cart/add").param("productId", "10").param("shopId", "1"))
+        mockMvc.perform(post("/cart/add").with(csrf()).param("productId", "10").param("shopId", "1"))
                 .andExpect(redirectedUrl("/shops/1/catalog"));
         verify(cartService).addToCart(10L, 1);
     }
@@ -86,7 +90,7 @@ class CartControllerTest {
     void addAboveInventoryShowsError() throws Exception {
         when(cartService.addToCart(10L, 9)).thenThrow(new InsufficientInventoryException("Butter tarts", 5));
 
-        mockMvc.perform(post("/cart/add").param("productId", "10").param("quantity", "9").param("shopId", "1"))
+        mockMvc.perform(post("/cart/add").with(csrf()).param("productId", "10").param("quantity", "9").param("shopId", "1"))
                 .andExpect(redirectedUrl("/shops/1/catalog"))
                 .andExpect(flash().attribute("cartError", "Only 5 of Butter tarts in stock."));
     }
@@ -95,13 +99,13 @@ class CartControllerTest {
     void addUnknownProductReturns404() throws Exception {
         when(cartService.addToCart(99L, 1)).thenThrow(new ProductNotFoundException(99L));
 
-        mockMvc.perform(post("/cart/add").param("productId", "99").param("shopId", "1"))
+        mockMvc.perform(post("/cart/add").with(csrf()).param("productId", "99").param("shopId", "1"))
                 .andExpect(status().isNotFound());
     }
 
     @Test
     void updateRedirectsToCart() throws Exception {
-        mockMvc.perform(post("/cart/update").param("productId", "10").param("quantity", "3"))
+        mockMvc.perform(post("/cart/update").with(csrf()).param("productId", "10").param("quantity", "3"))
                 .andExpect(redirectedUrl("/cart"));
         verify(cartService).updateQuantity(10L, 3);
     }
@@ -110,14 +114,14 @@ class CartControllerTest {
     void updateAboveInventoryShowsErrorOnCartPage() throws Exception {
         doThrow(new InsufficientInventoryException("Butter tarts", 5)).when(cartService).updateQuantity(10L, 9);
 
-        mockMvc.perform(post("/cart/update").param("productId", "10").param("quantity", "9"))
+        mockMvc.perform(post("/cart/update").with(csrf()).param("productId", "10").param("quantity", "9"))
                 .andExpect(redirectedUrl("/cart"))
                 .andExpect(flash().attribute("cartError", "Only 5 of Butter tarts in stock."));
     }
 
     @Test
     void removeRedirectsToCart() throws Exception {
-        mockMvc.perform(post("/cart/remove").param("productId", "10"))
+        mockMvc.perform(post("/cart/remove").with(csrf()).param("productId", "10"))
                 .andExpect(redirectedUrl("/cart"));
         verify(cartService).removeFromCart(10L);
     }

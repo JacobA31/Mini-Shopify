@@ -9,7 +9,7 @@
 
   Only add a nav link once the page it points to exists (no dangling links at the final demo).
 -->
-<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" lang="en">
 
 <head th:fragment="head(title)">
     <meta charset="UTF-8">
@@ -24,9 +24,20 @@
 
 <header th:fragment="header" class="site-header">
     <a class="brand" th:href="@{/}">Mini-Shopify</a>
+    <!-- Visitors see every link; a merchant can't check out and a customer can't create shops -->
     <nav>
-        <a th:href="@{/shops/new}">Create a shop</a>
-        <a th:href="@{/cart}">Cart</a>
+        <a sec:authorize="!hasRole('CUSTOMER')" th:href="@{/shops/new}">Create a shop</a>
+        <a sec:authorize="!hasRole('MERCHANT')" th:href="@{/cart}">Cart</a>
+        <th:block sec:authorize="isAnonymous()">
+            <a th:href="@{/login}">Log in</a>
+            <a th:href="@{/register}">Register</a>
+        </th:block>
+        <th:block sec:authorize="isAuthenticated()">
+            <span class="nav-user" sec:authentication="name">username</span>
+            <form class="nav-logout" th:action="@{/logout}" method="post">
+                <button type="submit" class="link-button">Log out</button>
+            </form>
+        </th:block>
     </nav>
 </header>
 

@@ -1,10 +1,13 @@
 package com.minishopify.config;
 
 import com.minishopify.dto.ProductForm;
+import com.minishopify.dto.RegistrationForm;
 import com.minishopify.dto.ShopForm;
+import com.minishopify.model.Role;
 import com.minishopify.model.Shop;
 import com.minishopify.service.ProductService;
 import com.minishopify.service.ShopService;
+import com.minishopify.service.UserAccountService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.ApplicationArguments;
@@ -18,11 +21,14 @@ import java.util.List;
 
 /**
  * Fills an empty database with demo shops and products when the app starts, so the live app
- * always has something to search, browse, and buy.
+ * always has something to search, browse, and buy. It also creates a demo merchant and a demo
+ * customer account (listed in the README) so the TA can log in without registering.
  *
- * <p>It only runs when there are no shops at all, so it never duplicates or overwrites real data.
- * Data goes through {@link ShopService} and {@link ProductService}, so it is cleaned up
- * (trimmed names, lowercase tags) exactly like data entered through the forms.
+ * <p>Shops are only added when there are no shops at all, and each demo account only when its
+ * username is free, so it never duplicates or overwrites real data.
+ * Data goes through {@link ShopService}, {@link ProductService} and {@link UserAccountService}, so
+ * it is cleaned up (trimmed names, lowercase tags, hashed passwords) exactly like data entered
+ * through the forms.
  *
  * <p>Turned on by default and turned off in tests with {@code minishopify.seed.enabled=false}.
  */
@@ -41,6 +47,15 @@ public class DemoDataSeeder implements ApplicationRunner {
 
     record DemoShop(String name, String description, List<String> tags, List<DemoProduct> products) {
     }
+
+    record DemoAccount(String username, String password, Role role) {
+    }
+
+    // Also listed in the README ("Demo accounts"): keep both in sync
+    static final List<DemoAccount> DEMO_ACCOUNTS = List.of(
+            new DemoAccount("demo-merchant", "merchant123", Role.MERCHANT),
+            new DemoAccount("demo-customer", "customer123", Role.CUSTOMER)
+    );
 
     static final List<DemoShop> DEMO_SHOPS = List.of(
         new DemoShop("Rideau Roasters", "Small-batch coffee, roasted in Ottawa every week.",
@@ -73,16 +88,21 @@ public class DemoDataSeeder implements ApplicationRunner {
 
     private final ShopService shopService;
     private final ProductService productService;
+    private final UserAccountService userAccountService;
 
-    public DemoDataSeeder(ShopService shopService, ProductService productService) {
+    public DemoDataSeeder(ShopService shopService, ProductService productService,
+                          UserAccountService userAccountService) {
         this.shopService = shopService;
         this.productService = productService;
+        this.userAccountService = userAccountService;
     }
 
     // One transaction: if anything fails, nothing is saved, and the next startup tries again
     @Override
     @Transactional
     public void run(ApplicationArguments args) {
+        seedAccounts();
+
         if (shopService.hasShops()) {
             log.info("Database already has shops; skipping demo data");
             return;
@@ -95,6 +115,25 @@ public class DemoDataSeeder implements ApplicationRunner {
             }
         }
         log.info("Seeded {} demo shops", DEMO_SHOPS.size());
+    }
+
+    // Accounts are checked one by one: the live database already has shops but may lack the accounts
+    private void seedAccounts() {
+        for (DemoAccount demoAccount : DEMO_ACCOUNTS) {
+            if (!userAccountService.usernameExists(demoAccount.username())) {
+                userAccountService.register(toRegistrationForm(demoAccount));
+                log.info("Created demo account {}", demoAccount.username());
+            }
+        }
+    }
+
+    private static RegistrationForm toRegistrationForm(DemoAccount demoAccount) {
+        RegistrationForm form = new RegistrationForm();
+        form.setUsername(demoAccount.username());
+        form.setPassword(demoAccount.password());
+        form.setConfirmPassword(demoAccount.password());
+        form.setRole(demoAccount.role());
+        return form;
     }
 
     private static ShopForm toShopForm(DemoShop demoShop) {
