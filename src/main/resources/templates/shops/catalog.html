@@ -23,7 +23,6 @@
                 <img th:replace="~{fragments/product-image :: thumb(${item.id}, ${item.hasImage()}, ${item.name}, 160)}">
             </a>
             <h3><a th:href="@{/products/{id}(id=${item.id})}" th:text="${item.name}">Product name</a></h3>
-            <img th:replace="~{fragments/product-image :: thumb(${item.id}, ${item.hasImage()}, ${item.name}, 160)}">
             <p th:if="${item.description}" th:text="${item.description}">Description</p>
             <p class="price" th:text="'$' + ${#numbers.formatDecimal(item.price, 1, 'COMMA', 2, 'POINT')}">$0.00</p>
             <p class="stock" th:if="${item.inStock}" th:text="${item.inventory} + ' in stock'">3 in stock</p>
