@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { DEMO_CUSTOMER, DEMO_MERCHANT, logIn, logOut, submitLogin } from "./accounts";
 
 // End-to-end tests for the customer side of Mini-Shopify: catalog -> cart -> checkout.
 //
@@ -17,8 +18,9 @@ async function openShop(page: Page, tag: string, shopName: string): Promise<void
 
 type NewProduct = { name: string; price: string; inventory: number };
 
-/** Creates a shop and its products through the merchant forms, and returns the catalog URL. */
+/** Logs in as the demo merchant, creates a shop and its products, logs out, and returns the catalog URL. */
 async function createShopWithProducts(page: Page, shopName: string, products: NewProduct[]): Promise<string> {
+    await logIn(page, DEMO_MERCHANT);
     await page.goto("/shops/new");
     await page.getByLabel("Shop name").fill(shopName);
     await page.getByRole("button", { name: "Create shop" }).click();
@@ -34,6 +36,7 @@ async function createShopWithProducts(page: Page, shopName: string, products: Ne
         await page.getByRole("button", { name: "Add product" }).click();
         await expect(page).toHaveURL(new RegExp(`/shops/${shopId}/products$`));
     }
+    await logOut(page);
     return `/shops/${shopId}/catalog`;
 }
 
@@ -56,7 +59,7 @@ async function stockOf(page: Page, productName: string): Promise<number> {
     return Number(text!.match(/\d+/)![0]);
 }
 
-test("a customer adds products, changes a quantity, and checks out", async ({ page }) => {
+test("a visitor fills a cart, logs in as a customer at checkout, and buys it", async ({ page }) => {
     const catalog = await createShopWithProducts(page, `Playwright Cart ${crypto.randomUUID().slice(0, 8)}`, [
         { name: "Bookmark set", price: "5.00", inventory: 10 },
         { name: "Used paperback", price: "6.00", inventory: 5 },
@@ -74,6 +77,13 @@ test("a customer adds products, changes a quantity, and checks out", async ({ pa
     await bookmarkRow.getByLabel("Quantity").fill("3");
     await bookmarkRow.getByRole("button", { name: "Update" }).click();
     await expect(page.getByText("Total (4 items)")).toBeVisible();
+    await expect(page.locator(".cart-total")).toHaveText("$21.00");
+
+    // Checkout asks the visitor to log in, then brings them back to the same cart
+    await page.getByRole("button", { name: "Checkout" }).click();
+    await expect(page).toHaveURL(/\/login$/);
+    await submitLogin(page, DEMO_CUSTOMER);
+    await expect(page).toHaveURL(/\/cart$/);
     await expect(page.locator(".cart-total")).toHaveText("$21.00");
 
     // Check out

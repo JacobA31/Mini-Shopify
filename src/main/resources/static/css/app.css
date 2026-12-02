@@ -44,6 +44,45 @@ body {
     text-decoration: none;
 }
 
+/* Logged-in user's name and the Log out button (a POST form, for CSRF protection) */
+.site-header .nav-user {
+    margin-left: 1rem;
+    color: var(--color-muted);
+}
+
+.site-header .nav-logout {
+    display: inline;
+    margin-left: 1rem;
+}
+
+.site-header .nav-logout .link-button {
+    color: var(--color-text);
+    text-decoration: none;
+}
+
+/* Login and registration (account/*.html) */
+.account-page {
+    max-width: 28rem;
+}
+
+.account-page fieldset {
+    border: 0;
+    padding: 0;
+}
+
+.account-page legend {
+    font-weight: 600;
+    margin-bottom: 0.35rem;
+}
+
+.account-page fieldset label {
+    font-weight: normal;
+}
+
+.account-page input[type="radio"] {
+    width: auto;
+}
+
 .site-footer {
     padding: 1rem;
     border-top: 1px solid var(--color-border);

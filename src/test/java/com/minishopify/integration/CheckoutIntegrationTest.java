@@ -2,10 +2,12 @@ package com.minishopify.integration;
 
 import com.minishopify.model.CustomerOrder;
 import com.minishopify.model.Product;
+import com.minishopify.model.Role;
 import com.minishopify.model.Shop;
 import com.minishopify.repository.CustomerOrderRepository;
 import com.minishopify.repository.ProductRepository;
 import com.minishopify.repository.ShopRepository;
+import com.minishopify.service.UserAccountService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -39,18 +41,23 @@ class CheckoutIntegrationTest {
     @Autowired
     private JdbcTemplate jdbc;
 
+    @Autowired
+    private UserAccountService userAccountService;
+
     private HttpClient http;
+    private String csrfToken;
     private Shop shop;
     private Product tarts;
     private Product syrup;
 
     @BeforeEach
-    void setUp() {
+    void setUp() throws Exception {
         orderRepository.deleteAll();
         productRepository.deleteAll();
         shopRepository.deleteAll();
         http = HttpClient.newBuilder().cookieHandler(new CookieManager(null, CookiePolicy.ACCEPT_ALL))
                 .build();
+        csrfToken = WebLogin.logInAsNew(Role.CUSTOMER, userAccountService, http, port);
         shop = shopRepository.save(new Shop("Checkout Goods", null));
         tarts = productRepository.save(new Product(shop, "Butter tarts", null, new BigDecimal("12.50"), 5));
         syrup = productRepository.save(new Product(shop, "Maple syrup", null, new BigDecimal("9.99"), 3));
@@ -154,6 +161,7 @@ class CheckoutIntegrationTest {
     private HttpResponse<String> post(String path, String form) throws Exception {
         HttpRequest request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + path))
                 .header("Content-Type", "application/x-www-form-urlencoded")
+                .header(WebLogin.CSRF_HEADER, csrfToken)
                 .POST(HttpRequest.BodyPublishers.ofString(form)).build();
         return http.send(request, HttpResponse.BodyHandlers.ofString());
     }

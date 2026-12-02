@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Register')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="container account-page">
+    <h1>Register</h1>
+
+    <form th:action="@{/register}" th:object="${registrationForm}" method="post">
+        <fieldset class="form-field">
+            <legend>I want to</legend>
+            <label><input type="radio" th:field="*{role}" value="MERCHANT" required> Sell: a merchant account</label>
+            <label><input type="radio" th:field="*{role}" value="CUSTOMER"> Buy: a customer account</label>
+            <p class="field-error" th:if="${#fields.hasErrors('role')}" th:errors="*{role}"></p>
+        </fieldset>
+
+        <div class="form-field">
+            <label for="username">Username</label>
+            <input type="text" th:field="*{username}" required minlength="3" maxlength="30"
+                   autocomplete="username" aria-describedby="username-help">
+            <p id="username-help" class="field-help">3 to 30 letters, digits, '.', '_' or '-'.</p>
+            <p class="field-error" th:if="${#fields.hasErrors('username')}" th:errors="*{username}"></p>
+        </div>
+
+        <div class="form-field">
+            <label for="password">Password</label>
+            <input type="password" id="password" name="password" required minlength="8" maxlength="72"
+                   autocomplete="new-password" aria-describedby="password-help">
+            <p id="password-help" class="field-help">At least 8 characters.</p>
+            <p class="field-error" th:if="${#fields.hasErrors('password')}" th:errors="*{password}"></p>
+        </div>
+
+        <div class="form-field">
+            <label for="confirmPassword">Confirm password</label>
+            <input type="password" id="confirmPassword" name="confirmPassword" required maxlength="72"
+                   autocomplete="new-password">
+            <p class="field-error" th:if="${#fields.hasErrors('confirmPassword')}" th:errors="*{confirmPassword}"></p>
+        </div>
+
+        <button type="submit">Create account</button>
+    </form>
+
+    <p>Already have an account? <a th:href="@{/login}">Log in</a></p>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

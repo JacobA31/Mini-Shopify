@@ -1,10 +1,13 @@
 package com.minishopify.config;
 
 import com.minishopify.dto.ProductForm;
+import com.minishopify.dto.RegistrationForm;
 import com.minishopify.dto.ShopForm;
+import com.minishopify.model.Role;
 import com.minishopify.model.Shop;
 import com.minishopify.service.ProductService;
 import com.minishopify.service.ShopService;
+import com.minishopify.service.UserAccountService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -26,13 +29,15 @@ class DemoDataSeederTest {
 
     private ShopService shopService;
     private ProductService productService;
+    private UserAccountService userAccountService;
     private DemoDataSeeder seeder;
 
     @BeforeEach
     void setUp() {
         shopService = mock(ShopService.class);
         productService = mock(ProductService.class);
-        seeder = new DemoDataSeeder(shopService, productService);
+        userAccountService = mock(UserAccountService.class);
+        seeder = new DemoDataSeeder(shopService, productService, userAccountService);
     }
 
     @Test
@@ -69,6 +74,32 @@ class DemoDataSeederTest {
             assertThat(form.getPrice()).isPositive();
             assertThat(form.getInventory()).isNotNegative();
         });
+    }
+
+    @Test
+    void createsTheDemoMerchantAndCustomerWhenMissingEvenIfShopsExist() {
+        when(shopService.hasShops()).thenReturn(true);
+
+        seeder.run(null);
+
+        ArgumentCaptor<RegistrationForm> accounts = ArgumentCaptor.forClass(RegistrationForm.class);
+        verify(userAccountService, times(2)).register(accounts.capture());
+        assertThat(accounts.getAllValues()).extracting(RegistrationForm::getRole)
+                .containsExactlyInAnyOrder(Role.MERCHANT, Role.CUSTOMER);
+        assertThat(accounts.getAllValues()).allSatisfy(form -> {
+            assertThat(form.getUsername()).hasSizeBetween(3, 30);
+            assertThat(form.getPassword()).hasSizeGreaterThanOrEqualTo(8).isEqualTo(form.getConfirmPassword());
+        });
+    }
+
+    @Test
+    void doesNotRecreateDemoAccountsThatExist() {
+        when(shopService.hasShops()).thenReturn(true);
+        when(userAccountService.usernameExists(any())).thenReturn(true);
+
+        seeder.run(null);
+
+        verify(userAccountService, never()).register(any());
     }
 
     @Test

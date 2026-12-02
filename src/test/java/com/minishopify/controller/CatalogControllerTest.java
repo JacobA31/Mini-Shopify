@@ -1,5 +1,7 @@
 package com.minishopify.controller;
 
+import com.minishopify.config.SecurityConfig;
+import org.springframework.context.annotation.Import;
 import com.minishopify.dto.CatalogItem;
 import com.minishopify.dto.ShopCatalog;
 import com.minishopify.exception.ShopNotFoundException;
@@ -28,6 +30,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * Web-layer test: starts only the MVC layer (controller + Thymeleaf) with the service mocked,
  * so the catalog page can be tested before the Shop and Product entities exist.
  */
+@Import(SecurityConfig.class)
 @WebMvcTest(CatalogController.class)
 class CatalogControllerTest {
 

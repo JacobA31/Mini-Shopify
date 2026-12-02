@@ -29,6 +29,15 @@ public class CheckoutController {
         this.cartService = cartService;
     }
 
+    /**
+     * A visitor's Checkout button is a GET (see cart/view.html): Spring Security sends them to the
+     * login page, then back here, and this sends them on to their cart, which is kept across login.
+     */
+    @GetMapping("/checkout")
+    public String backToCart() {
+        return "redirect:/cart";
+    }
+
     @PostMapping("/checkout")
     public String checkout(Principal principal, RedirectAttributes redirectAttributes) {
         try {

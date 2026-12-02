@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Log in')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="container account-page">
+    <h1>Log in</h1>
+
+    <p class="flash flash-success" th:if="${registeredUsername}">
+        Account created. Log in as <strong th:text="${registeredUsername}">username</strong> to continue.
+    </p>
+    <p class="flash flash-success" th:if="${param.logout}">You have been logged out.</p>
+    <p class="flash flash-error" th:if="${param.error}">Wrong username or password.</p>
+
+    <!-- Spring Security handles POST /login (see SecurityConfig) -->
+    <form th:action="@{/login}" method="post">
+        <div class="form-field">
+            <label for="username">Username</label>
+            <input type="text" id="username" name="username" th:value="${registeredUsername}"
+                   required autocomplete="username">
+        </div>
+
+        <div class="form-field">
+            <label for="password">Password</label>
+            <input type="password" id="password" name="password" required autocomplete="current-password">
+        </div>
+
+        <button type="submit">Log in</button>
+    </form>
+
+    <p>No account yet? <a th:href="@{/register}">Register</a></p>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

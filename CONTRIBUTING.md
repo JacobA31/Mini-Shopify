@@ -57,6 +57,10 @@ npm run report                 # open the last Playwright HTML report
 - **Playwright:** use `getByRole`, `getByLabel`, and `getByText` locators rather than CSS classes.
   Tests run in parallel against one shared database, so a test that changes data should create its
   own shop and products (with a unique name) rather than use the demo data.
+- **Logging in:** pages behind a login need an account in every kind of test. Controller tests
+  (`@WebMvcTest`) add `@Import(SecurityConfig.class)`, `@WithMockUser(roles = "MERCHANT")` and
+  `.with(csrf())` on POSTs. HTTP integration tests use `integration/WebLogin` to log in and send
+  the CSRF token. Playwright tests use the demo accounts in `e2e/accounts.ts`.
 - **`e2e/smoke/`** also runs against the live app on Azure after every deploy. Tests there must be
   **read-only**: never create, edit, or buy anything.
 

@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { DEMO_MERCHANT, logIn } from "./accounts";
 
 // A merchant creates a shop and adds a tag with the "Add tag" button, which is JavaScript
 // It creates its own shop with a unique name and tag so it doesn't depend on the demo data.
@@ -8,6 +9,7 @@ test("a merchant can add a tag with the Add tag button and find the shop by it",
     const shopName = `Playwright Shop ${unique}`;
     const tag = `tag-${unique}`;
 
+    await logIn(page, DEMO_MERCHANT);
     await page.goto("/shops/new");
     await page.getByLabel("Shop name").fill(shopName);
     await page.getByLabel("Tags").fill(tag);
