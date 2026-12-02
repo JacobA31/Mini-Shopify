@@ -209,14 +209,19 @@ class ProductIntegrationTest {
 
         List<Product> savedProducts = productRepository.findByShopId(shop.getId());
         assertThat(savedProducts).hasSize(1);
-        String imagePath = "/shops/" + shop.getId() + "/products/" + savedProducts.get(0).getId() + "/image";
+        Long productId = savedProducts.get(0).getId();
+        String imagePath = "/shops/" + shop.getId() + "/products/" + productId + "/image";
 
         HttpResponse<byte[]> served = getBytes(imagePath);
         assertThat(served.statusCode()).isEqualTo(200);
         assertThat(served.headers().firstValue("Content-Type")).contains("image/png");
         assertThat(served.body()).isEqualTo(image);
 
-        assertThat(getPage("/shops/" + shop.getId() + "/products").body()).contains(imagePath);
-    }
+        HttpResponse<byte[]> servedById = getBytes("/products/" + productId + "/image");
+        assertThat(servedById.statusCode()).isEqualTo(200);
+        assertThat(servedById.body()).isEqualTo(image);
 
+        assertThat(getPage("/shops/" + shop.getId() + "/products").body())
+            .contains("/products/" + productId + "/image");
+    }
 }

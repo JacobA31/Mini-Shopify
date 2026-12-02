@@ -43,8 +43,8 @@ public class SecurityConfig {
                         .requestMatchers("/", "/login", "/register", "/error", "/css/**", "/js/**").permitAll()
                         .requestMatchers("/actuator/health").permitAll()
                         .requestMatchers("/cart", "/cart/**").permitAll()
-                        .requestMatchers(HttpMethod.GET,
-                                "/shops/*/catalog", "/shops/*/products/*/image", "/products/*/image").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/products/*", "/products/*/image").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/shops/*/catalog", "/shops/*/products/*/image").permitAll()
                         .requestMatchers("/shops/**").hasRole("MERCHANT")
                         .requestMatchers("/checkout", "/checkout/**").hasRole("CUSTOMER")
                         .anyRequest().authenticated())

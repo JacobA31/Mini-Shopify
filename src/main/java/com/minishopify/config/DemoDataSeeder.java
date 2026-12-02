@@ -38,7 +38,11 @@ public class DemoDataSeeder implements ApplicationRunner {
 
     private static final Logger log = LoggerFactory.getLogger(DemoDataSeeder.class);
 
-    record DemoProduct(String name, String description, String price, int inventory) {
+    record DemoProduct(String name, String description, String price, int inventory, String imageFile) {
+
+        DemoProduct(String name, String description, String price, int inventory) {
+            this(name, description, price, inventory, null);
+        }
     }
 
     record DemoShop(String name, String description, List<String> tags, List<DemoProduct> products) {
@@ -54,32 +58,32 @@ public class DemoDataSeeder implements ApplicationRunner {
     );
 
     static final List<DemoShop> DEMO_SHOPS = List.of(
-            new DemoShop("Rideau Roasters", "Small-batch coffee, roasted in Ottawa every week.",
-                    List.of("coffee", "local", "food"),
-                    List.of(
-                            new DemoProduct("House blend beans", "Medium roast, 340 g bag.", "16.99", 25),
-                            new DemoProduct("Ethiopia single origin", "Light roast with berry notes, 340 g bag.", "19.50", 12),
-                            new DemoProduct("Ceramic pour-over dripper", "Fits most mugs. Filters not included.", "34.00", 6),
-                            new DemoProduct("Cold brew concentrate", "1 L bottle. Mix 1:1 with water or milk.", "14.00", 0))),
-            new DemoShop("ByWard Bakehouse", "Fresh bread and pastries, baked every morning.",
-                    List.of("bakery", "food", "local"),
-                    List.of(
-                            new DemoProduct("Sourdough loaf", "Naturally leavened, about 800 g.", "8.50", 15),
-                            new DemoProduct("Butter tarts", "Box of 6, with or without raisins.", "12.00", 10),
-                            new DemoProduct("Maple pecan croissant", "Our most popular pastry. Only one left!", "4.25", 1))),
-            new DemoShop("Glebe Page Turners", "New and used books, with a soft spot for Canadian authors.",
-                    List.of("books", "gifts"),
-                    List.of(
-                            new DemoProduct("Used paperback mystery", "Assorted titles, good condition.", "6.00", 30),
-                            new DemoProduct("Canadian cookbook", "Hardcover, 200 recipes from coast to coast.", "29.99", 4),
-                            new DemoProduct("Bookmark set", "Set of 5 illustrated bookmarks.", "5.00", 50))),
-            new DemoShop("Gatineau Trail Co.", "Gear for day hikes and weekend camping trips.",
-                    List.of("outdoors", "gifts"),
-                    List.of(
-                            new DemoProduct("Insulated water bottle", "750 ml, keeps drinks cold for 24 hours.", "32.00", 20),
-                            new DemoProduct("Trail map set", "Waterproof maps of the Gatineau Park trails.", "12.50", 8),
-                            new DemoProduct("Daypack", "20 L, with a rain cover.", "74.99", 3),
-                            new DemoProduct("Headlamp", "Rechargeable, 300 lumens.", "24.99", 9)))
+        new DemoShop("Rideau Roasters", "Small-batch coffee, roasted in Ottawa every week.",
+            List.of("coffee", "local", "food"),
+            List.of(
+                new DemoProduct("House blend beans", "Medium roast, 340 g bag.", "16.99", 25, "house-blend-beans.jpg"),
+                new DemoProduct("Ethiopia single origin", "Light roast with berry notes, 340 g bag.", "19.50", 12, "ethiopia-single-origin.jpg"),
+                new DemoProduct("Ceramic pour-over dripper", "Fits most mugs. Filters not included.", "34.00", 6, "pour-over-dripper.jpg"),
+                new DemoProduct("Cold brew concentrate", "1 L bottle. Mix 1:1 with water or milk.", "14.00", 0))),
+        new DemoShop("ByWard Bakehouse", "Fresh bread and pastries, baked every morning.",
+            List.of("bakery", "food", "local"),
+            List.of(
+                new DemoProduct("Sourdough loaf", "Naturally leavened, about 800 g.", "8.50", 15, "sourdough-loaf.jpg"),
+                new DemoProduct("Butter tarts", "Box of 6, with or without raisins.", "12.00", 10, "butter-tarts.jpg"),
+                new DemoProduct("Maple pecan croissant", "Our most popular pastry. Only one left!", "4.25", 1, "pecan-croissant.jpg"))),
+        new DemoShop("Glebe Page Turners", "New and used books, with a soft spot for Canadian authors.",
+            List.of("books", "gifts"),
+            List.of(
+                new DemoProduct("Used paperback mystery", "Assorted titles, good condition.", "6.00", 30, "paperback-mystery.jpg"),
+                new DemoProduct("Canadian cookbook", "Hardcover, 200 recipes from coast to coast.", "29.99", 4, "canadian-cookbook.jpg"),
+                new DemoProduct("Bookmark set", "Set of 5 illustrated bookmarks.", "5.00", 50))),
+        new DemoShop("Gatineau Trail Co.", "Gear for day hikes and weekend camping trips.",
+            List.of("outdoors", "gifts"),
+            List.of(
+                new DemoProduct("Insulated water bottle", "750 ml, keeps drinks cold for 24 hours.", "32.00", 20, "water-bottle.jpg"),
+                new DemoProduct("Trail map set", "Waterproof maps of the Gatineau Park trails.", "12.50", 8),
+                new DemoProduct("Daypack", "20 L, with a rain cover.", "74.99", 3, "daypack.jpg"),
+                new DemoProduct("Headlamp", "Rechargeable, 300 lumens.", "24.99", 9)))
     );
 
     private final ShopService shopService;
@@ -146,6 +150,9 @@ public class DemoDataSeeder implements ApplicationRunner {
         form.setDescription(demoProduct.description());
         form.setPrice(new BigDecimal(demoProduct.price()));
         form.setInventory(demoProduct.inventory());
+        if (demoProduct.imageFile() != null) {
+            form.setImage(new DemoImageFile(demoProduct.imageFile()));
+        }
         return form;
     }
 }

@@ -214,3 +214,26 @@ body {
     color: #fff;
     cursor: pointer;
 }
+
+.product-image {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    border-radius: 6px;
+}
+
+.product-details {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2rem;
+    align-items: flex-start;
+}
+
+.product-card h3 a {
+    color: inherit;
+    text-decoration: none;
+}
+
+.product-card h3 a:hover {
+    text-decoration: underline;
+}

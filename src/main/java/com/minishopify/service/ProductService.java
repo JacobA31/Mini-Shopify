@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.NoSuchElementException;
 
+import com.minishopify.dto.ProductDetails;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -145,5 +146,16 @@ public class ProductService {
         }
 
         return product;
+    }
+
+    @Transactional(readOnly = true)
+    public ProductDetails getProductDetails(Long productId) {
+        Product product = productRepository.findById(productId)
+            .orElseThrow(() -> new ProductNotFoundException(productId));
+        Shop shop = product.getShop();
+
+        return new ProductDetails(product.getId(), product.getName(), product.getDescription(),
+            product.getPrice(), product.getInventory(), product.hasImage(),
+            shop.getId(), shop.getName());
     }
 }
