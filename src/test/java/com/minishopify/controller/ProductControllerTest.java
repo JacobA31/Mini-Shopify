@@ -1,5 +1,9 @@
 package com.minishopify.controller;
 
+import com.minishopify.config.SecurityConfig;
+import org.springframework.context.annotation.Import;
+import org.springframework.security.test.context.support.WithMockUser;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import com.minishopify.dto.ProductForm;
 import com.minishopify.model.Product;
 import com.minishopify.model.Shop;
@@ -28,6 +32,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 
+@Import(SecurityConfig.class)
+@WithMockUser(roles = "MERCHANT")
 @WebMvcTest(ProductController.class)
 class ProductControllerTest {
 
@@ -41,7 +47,7 @@ class ProductControllerTest {
     void invalidProduct() throws Exception {
         when(productService.getShop(1L)).thenReturn(new Shop("Coffee Corner", "Fresh coffee"));
 
-        mockMvc.perform(post("/shops/1/products")
+        mockMvc.perform(post("/shops/1/products").with(csrf())
                 .param("name", "   ")
                 .param("price", "12.50")
                 .param("inventory", "-1"))
@@ -58,7 +64,7 @@ class ProductControllerTest {
         Product product = new Product(shop, "Dark Roast", "Fresh beans", new BigDecimal("12.50"), 5);
         when(productService.addProduct(eq(1L), any(ProductForm.class))).thenReturn(product);
 
-        mockMvc.perform(post("/shops/1/products")
+        mockMvc.perform(post("/shops/1/products").with(csrf())
                 .param("name", "Dark Roast")
                 .param("description", "Fresh beans")
                 .param("price", "12.50")
@@ -81,7 +87,7 @@ class ProductControllerTest {
         Product product = new Product(shop, "Light Roast", "Fresh beans", new BigDecimal("11.00"), 3);
         when(productService.updateProduct(eq(1L), eq(7L), any(ProductForm.class))).thenReturn(product);
 
-        mockMvc.perform(post("/shops/1/products/7/edit")
+        mockMvc.perform(post("/shops/1/products/7/edit").with(csrf())
                 .param("name", "Light Roast")
                 .param("description", "Fresh beans")
                 .param("price", "11.00")
@@ -96,7 +102,7 @@ class ProductControllerTest {
         when(productService.getShop(1L)).thenReturn(new Shop("Coffee Corner", "Fresh coffee"));
         when(productService.nameTakenByOtherProduct(1L, 7L, "Espresso")).thenReturn(true);
 
-        mockMvc.perform(post("/shops/1/products/7/edit")
+        mockMvc.perform(post("/shops/1/products/7/edit").with(csrf())
                 .param("name", "Espresso")
                 .param("price", "11.00")
                 .param("inventory", "3"))
@@ -136,7 +142,7 @@ class ProductControllerTest {
         MockMultipartFile notAnImage =
             new MockMultipartFile("image", "notes.txt", "text/plain", "hello".getBytes());
 
-        mockMvc.perform(multipart("/shops/1/products")
+        mockMvc.perform(multipart("/shops/1/products").with(csrf())
                 .file(notAnImage)
                 .param("name", "Dark Roast")
                 .param("price", "12.50")
@@ -154,7 +160,7 @@ class ProductControllerTest {
         MockMultipartFile notAnImage =
             new MockMultipartFile("image", "notes.txt", "text/plain", "hello".getBytes());
 
-        mockMvc.perform(multipart("/shops/1/products/7/edit")
+        mockMvc.perform(multipart("/shops/1/products/7/edit").with(csrf())
                 .file(notAnImage)
                 .param("name", "Dark Roast")
                 .param("price", "12.50")

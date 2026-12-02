@@ -1,7 +1,10 @@
 package com.minishopify.ui;
 
+import com.minishopify.dto.RegistrationForm;
+import com.minishopify.model.Role;
 import com.minishopify.model.Shop;
 import com.minishopify.repository.ShopRepository;
+import com.minishopify.service.UserAccountService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -48,6 +51,9 @@ class ProductImageBrowserTest {
     @Autowired
     private ShopRepository shopRepository;
 
+    @Autowired
+    private UserAccountService userAccountService;
+
     private WebDriver driver;
     private WebDriverWait wait;
     private Shop shop;
@@ -64,6 +70,23 @@ class ProductImageBrowserTest {
         wait = new WebDriverWait(driver, Duration.ofSeconds(10));
 
         shop = shopRepository.save(new Shop("Browser Test Shop " + UUID.randomUUID(), "Created for the Selenium test"));
+        logInAsNewMerchant();
+    }
+
+    // The product pages need a merchant: create one and log in through the real login page
+    private void logInAsNewMerchant() {
+        RegistrationForm account = new RegistrationForm();
+        account.setUsername("selenium-" + UUID.randomUUID().toString().substring(0, 8));
+        account.setPassword("selenium-password");
+        account.setConfirmPassword("selenium-password");
+        account.setRole(Role.MERCHANT);
+        userAccountService.register(account);
+
+        driver.get(baseUrl() + "/login");
+        driver.findElement(By.id("username")).sendKeys(account.getUsername());
+        driver.findElement(By.id("password")).sendKeys(account.getPassword());
+        driver.findElement(By.cssSelector("main button[type=submit]")).click();
+        wait.until(ExpectedConditions.elementToBeClickable(By.xpath("//button[text()='Log out']")));
     }
 
     @AfterEach

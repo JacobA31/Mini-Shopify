@@ -1,9 +1,12 @@
 package com.minishopify.integration;
 
 import com.minishopify.model.Product;
+import com.minishopify.model.Role;
 import com.minishopify.model.Shop;
 import com.minishopify.repository.ProductRepository;
 import com.minishopify.repository.ShopRepository;
+import com.minishopify.service.UserAccountService;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -42,6 +45,17 @@ class EditProductIntegrationTest {
         .cookieHandler(new CookieManager(null, CookiePolicy.ACCEPT_ALL))
         .build();
 
+    @Autowired
+    private UserAccountService userAccountService;
+
+    private String csrfToken;
+
+    // The merchant pages need a logged-in merchant
+    @BeforeEach
+    void logInAsMerchant() throws Exception {
+        csrfToken = WebLogin.logInAsNew(Role.MERCHANT, userAccountService, http, port);
+    }
+
     private HttpResponse<String> getPage(String path) throws Exception {
         HttpRequest request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + path))
             .header("Accept", "text/html")
@@ -53,6 +67,7 @@ class EditProductIntegrationTest {
         HttpRequest request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + path))
             .header("Accept", "text/html")
             .header("Content-Type", "application/x-www-form-urlencoded")
+            .header(WebLogin.CSRF_HEADER, csrfToken)
             .POST(HttpRequest.BodyPublishers.ofString(body))
             .build();
         return http.send(request, HttpResponse.BodyHandlers.ofString());

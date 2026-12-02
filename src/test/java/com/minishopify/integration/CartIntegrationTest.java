@@ -38,16 +38,19 @@ class CartIntegrationTest {
 
     /** A new client per test means a new cookie jar, so a new session and an empty cart. */
     private HttpClient http;
+    private String csrfToken;
 
     private Shop shop;
     private Product tarts;
     private Product syrup;
 
     @BeforeEach
-    void setUp() {
+    void setUp() throws Exception {
         http = HttpClient.newBuilder()
                 .cookieHandler(new CookieManager(null, CookiePolicy.ACCEPT_ALL))
                 .build();
+        // The cart is public, but its forms still need the session's CSRF token
+        csrfToken = WebLogin.csrfToken(http, port);
         shop = shopRepository.save(new Shop("Maple Goods", null));
         tarts = productRepository.save(new Product(shop, "Butter tarts", null, new BigDecimal("12.50"), 3));
         syrup = productRepository.save(new Product(shop, "Maple syrup", null, new BigDecimal("9.99"), 0));
@@ -64,6 +67,7 @@ class CartIntegrationTest {
         HttpRequest request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + path))
                 .header("Content-Type", "application/x-www-form-urlencoded")
                 .header("Accept", "text/html")
+                .header(WebLogin.CSRF_HEADER, csrfToken)
                 .POST(HttpRequest.BodyPublishers.ofString(form))
                 .build();
         return http.send(request, HttpResponse.BodyHandlers.ofString());

@@ -1,5 +1,9 @@
 package com.minishopify.controller;
 
+import com.minishopify.config.SecurityConfig;
+import org.springframework.context.annotation.Import;
+import org.springframework.security.test.context.support.WithMockUser;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import com.minishopify.dto.ShopForm;
 import com.minishopify.model.Shop;
 import com.minishopify.service.ShopService;
@@ -21,6 +25,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
+@Import(SecurityConfig.class)
+@WithMockUser(roles = "MERCHANT")
 @WebMvcTest(ShopController.class)
 class ShopControllerTest {
 
@@ -32,7 +38,7 @@ class ShopControllerTest {
 
     @Test
     void blankShopNameReturnsFormWithValidationError() throws Exception {
-        mockMvc.perform(post("/shops")
+        mockMvc.perform(post("/shops").with(csrf())
                         .param("name", "   ")
                         .param("description", "A small local shop"))
                 .andExpect(status().isOk())
@@ -46,7 +52,7 @@ class ShopControllerTest {
     void validEditRedirectsToShopDetailsWithSavedMessage() throws Exception {
         when(shopService.updateShop(eq(1L), any(ShopForm.class))).thenReturn(true);
 
-        mockMvc.perform(post("/shops/1/edit")
+        mockMvc.perform(post("/shops/1/edit").with(csrf())
                         .param("name", "Tea Shop")
                         .param("description", "leaf tea")
                         .param("tags", "tea"))
@@ -59,7 +65,7 @@ class ShopControllerTest {
     void savingWithoutChangesShowsNoSavedMessage() throws Exception {
         when(shopService.updateShop(eq(1L), any(ShopForm.class))).thenReturn(false);
 
-        mockMvc.perform(post("/shops/1/edit").param("name", "Tea Shop"))
+        mockMvc.perform(post("/shops/1/edit").with(csrf()).param("name", "Tea Shop"))
                 .andExpect(redirectedUrl("/shops/1"))
                 .andExpect(flash().attributeCount(0));
     }
@@ -68,7 +74,7 @@ class ShopControllerTest {
     void blankNameOnEditReturnsFormWithValidationError() throws Exception {
         when(shopService.getShop(1L)).thenReturn(new Shop("Corner Store", null));
 
-        mockMvc.perform(post("/shops/1/edit").param("name", "   "))
+        mockMvc.perform(post("/shops/1/edit").with(csrf()).param("name", "   "))
                 .andExpect(status().isOk())
                 .andExpect(view().name("shops/edit"))
                 .andExpect(model().attributeHasFieldErrors("shopForm", "name"));
