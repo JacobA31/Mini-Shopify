@@ -19,7 +19,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
+import com.minishopify.config.SecurityConfig;
+import org.springframework.context.annotation.Import;
+
 @WebMvcTest(ProductDetailsController.class)
+@Import(SecurityConfig.class)
 class ProductDetailsControllerTest {
 
     @Autowired
@@ -72,5 +76,4 @@ class ProductDetailsControllerTest {
         mockMvc.perform(get("/products/99"))
             .andExpect(status().isNotFound());
     }
-
 }
