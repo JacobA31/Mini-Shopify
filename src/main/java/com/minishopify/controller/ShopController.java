@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.security.Principal;
 import java.util.List;
 
 // Web pages and form submissions for creating and editing shops
@@ -35,13 +36,14 @@ public class ShopController {
     public String createShop(
             @Valid @ModelAttribute("shopForm") ShopForm shopForm,
             BindingResult bindingResult,
+            Principal principal,
             RedirectAttributes redirectAttributes
     ) {
         if (bindingResult.hasErrors()) {
             return "shops/new";
         }
 
-        Shop createdShop = shopService.createShop(shopForm);
+        Shop createdShop = shopService.createShop(shopForm, principal.getName());
         List<String> createdTagNames = createdShop.getTags().stream()
                 .map(tag -> tag.getName())
                 .sorted()

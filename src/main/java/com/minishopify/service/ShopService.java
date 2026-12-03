@@ -5,8 +5,10 @@ import com.minishopify.dto.ShopForm;
 import com.minishopify.exception.ShopNotFoundException;
 import com.minishopify.model.Shop;
 import com.minishopify.model.Tag;
+import com.minishopify.model.UserAccount;
 import com.minishopify.repository.ShopRepository;
 import com.minishopify.repository.TagRepository;
+import com.minishopify.repository.UserAccountRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,17 +25,23 @@ public class ShopService {
 
     private final ShopRepository shopRepository;
     private final TagRepository tagRepository;
+    private final UserAccountRepository userAccountRepository;
 
-    public ShopService(ShopRepository shopRepository, TagRepository tagRepository) {
+    public ShopService(ShopRepository shopRepository, TagRepository tagRepository,
+                       UserAccountRepository userAccountRepository) {
         this.shopRepository = shopRepository;
         this.tagRepository = tagRepository;
+        this.userAccountRepository = userAccountRepository;
     }
 
-    // Creates a shop from the submitted form data and returns the shop
+    // Creates a shop from the submitted form data, owned by the merchant with this username
     @Transactional
-    public Shop createShop(ShopForm form) {
+    public Shop createShop(ShopForm form, String ownerUsername) {
+        UserAccount owner = userAccountRepository.findByUsername(ownerUsername.toLowerCase(Locale.ROOT))
+                .orElseThrow(() -> new IllegalStateException("No account for shop owner " + ownerUsername));
+
         String shopName = form.getName().trim();
-        Shop shop = new Shop(shopName, form.getDescription());
+        Shop shop = new Shop(shopName, form.getDescription(), owner);
         addTags(shop, form.getTags());
         return shopRepository.save(shop);
     }

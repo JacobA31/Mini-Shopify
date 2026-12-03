@@ -49,11 +49,14 @@ class EditShopIntegrationTest {
     private UserAccountService userAccountService;
 
     private String csrfToken;
+    private String merchantUsername;
 
-    // The merchant pages need a logged-in merchant
+    // The merchant pages need a logged-in merchant who also owns the shops this test creates
     @BeforeEach
     void logInAsMerchant() throws Exception {
-        csrfToken = WebLogin.logInAsNew(Role.MERCHANT, userAccountService, http, port);
+        merchantUsername = WebLogin.createAccount(userAccountService, Role.MERCHANT);
+        WebLogin.logIn(merchantUsername, WebLogin.PASSWORD, http, port);
+        csrfToken = WebLogin.csrfToken(http, port);
     }
 
     private HttpResponse<String> getPage(String path) throws Exception {
@@ -82,7 +85,7 @@ class EditShopIntegrationTest {
         form.setName("Edit Test Shop " + UUID.randomUUID());
         form.setDescription("Before editing");
         form.setTags(List.of(tags));
-        return shopService.createShop(form);
+        return shopService.createShop(form, merchantUsername);
     }
 
     private List<Long> idsOfShopsTagged(String tag) {

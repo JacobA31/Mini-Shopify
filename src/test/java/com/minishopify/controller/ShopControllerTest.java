@@ -45,7 +45,7 @@ class ShopControllerTest {
                 .andExpect(view().name("shops/new"))
                 .andExpect(model().attributeHasFieldErrors("shopForm", "name"));
 
-        verify(shopService, never()).createShop(any(ShopForm.class));
+        verify(shopService, never()).createShop(any(ShopForm.class), any());
     }
 
     @Test
