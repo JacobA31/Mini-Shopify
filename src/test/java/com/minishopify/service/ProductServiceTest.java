@@ -1,5 +1,6 @@
 package com.minishopify.service;
 
+import com.minishopify.dto.ProductDetails;
 import com.minishopify.dto.ProductForm;
 import com.minishopify.exception.ProductNotFoundException;
 import com.minishopify.model.Product;
@@ -199,5 +200,42 @@ class ProductServiceTest {
 
         assertThrows(NoSuchElementException.class,
             () -> productService.getProductWithImage(1L, 5L));
+    }
+
+    @Test
+    void getProductDetailsReturnsTheProductWithItsShopAndPicture() {
+        Shop shop = new Shop("Coffee Corner", "Fresh coffee");
+        Product product = new Product(shop, "Dark Roast", "Fresh beans", new BigDecimal("12.50"), 5);
+        product.setImage(new byte[] {1, 2, 3}, "image/png");
+        when(productRepository.findById(5L)).thenReturn(Optional.of(product));
+
+        ProductDetails details = productService.getProductDetails(5L);
+
+        assertEquals("Dark Roast", details.getName());
+        assertEquals("Fresh beans", details.getDescription());
+        assertEquals(0, new BigDecimal("12.50").compareTo(details.getPrice()));
+        assertEquals(5, details.getInventory());
+        assertEquals("Coffee Corner", details.getShopName());
+        assertTrue(details.hasImage());
+        assertTrue(details.isInStock());
+    }
+
+    @Test
+    void getProductDetailsForProductWithoutPictureHasNoImage() {
+        Shop shop = new Shop("Coffee Corner", "Fresh coffee");
+        Product product = new Product(shop, "Dark Roast", "Fresh beans", new BigDecimal("12.50"), 0);
+        when(productRepository.findById(5L)).thenReturn(Optional.of(product));
+
+        ProductDetails details = productService.getProductDetails(5L);
+
+        assertFalse(details.hasImage());
+        assertFalse(details.isInStock());
+    }
+
+    @Test
+    void getProductDetailsThrowsWhenProductDoesNotExist() {
+        when(productRepository.findById(99L)).thenReturn(Optional.empty());
+
+        assertThrows(ProductNotFoundException.class, () -> productService.getProductDetails(99L));
     }
 }

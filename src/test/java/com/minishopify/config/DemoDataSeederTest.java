@@ -12,7 +12,10 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
+import java.util.Objects;
+
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
@@ -121,5 +124,18 @@ class DemoDataSeederTest {
                 assertThat(product.description()).hasSizeLessThanOrEqualTo(255);
             });
         });
+    }
+
+    @Test
+    void everyDemoPictureExistsAndIsSmallEnough() {
+        DemoDataSeeder.DEMO_SHOPS.stream()
+            .flatMap(shop -> shop.products().stream())
+            .map(DemoDataSeeder.DemoProduct::imageFile)
+            .filter(Objects::nonNull)
+            .forEach(file -> {
+                DemoImageFile image = new DemoImageFile(file);
+                assertTrue(image.getSize() > 0, file + " is empty");
+                assertTrue(image.getSize() <= 2 * 1024 * 1024, file + " is over the 2 MB limit");
+            });
     }
 }

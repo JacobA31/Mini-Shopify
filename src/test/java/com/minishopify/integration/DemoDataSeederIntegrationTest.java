@@ -1,6 +1,7 @@
 package com.minishopify.integration;
 
 import com.minishopify.config.DemoDataSeeder;
+import com.minishopify.model.Product;
 import com.minishopify.model.Shop;
 import com.minishopify.repository.ProductRepository;
 import com.minishopify.repository.ShopRepository;
@@ -17,6 +18,7 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -117,5 +119,19 @@ class DemoDataSeederIntegrationTest {
             assertThat(response.statusCode()).isEqualTo(302);
             assertThat(response.headers().firstValue("Location").orElseThrow()).doesNotContain("error");
         }
+    }
+
+    @Test
+    void demoProductsWithPicturesHaveThemAndTheOthersDoNot() {
+        List<Product> products = productRepository.findAll();
+
+        Product sourdough = products.stream()
+            .filter(product -> product.getName().equals("Sourdough loaf")).findFirst().orElseThrow();
+        Product headlamp = products.stream()
+            .filter(product -> product.getName().equals("Headlamp")).findFirst().orElseThrow();
+
+        assertThat(sourdough.hasImage()).isTrue();
+        assertThat(sourdough.getImageContentType()).isEqualTo("image/jpeg");
+        assertThat(headlamp.hasImage()).isFalse();
     }
 }

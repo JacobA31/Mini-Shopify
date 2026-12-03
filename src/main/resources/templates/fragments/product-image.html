@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<body>
+<!-- A product's picture, or the placeholder when the product has no picture -->
+<img th:fragment="thumb(productId, pictureExists, altText, size)"
+     th:src="${pictureExists} ? @{/products/{id}/image(id=${productId})} : @{/images/placeholder.svg}"
+     th:alt="${pictureExists} ? ${altText} : 'No picture for ' + ${altText}"
+     th:width="${size}"
+     class="product-image">
+</body>
+</html>
