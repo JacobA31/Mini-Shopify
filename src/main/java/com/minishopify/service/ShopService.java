@@ -2,6 +2,7 @@ package com.minishopify.service;
 
 import com.minishopify.dto.ShopDetails;
 import com.minishopify.dto.ShopForm;
+import com.minishopify.exception.NotShopOwnerException;
 import com.minishopify.exception.ShopNotFoundException;
 import com.minishopify.model.Shop;
 import com.minishopify.model.Tag;
@@ -44,6 +45,16 @@ public class ShopService {
         Shop shop = new Shop(shopName, form.getDescription(), owner);
         addTags(shop, form.getTags());
         return shopRepository.save(shop);
+    }
+
+    // Throws ShopNotFoundException (404) if the shop doesn't exist or NotShopOwnerException (403)
+    // if this username doesn't own it.
+    @Transactional(readOnly = true)
+    public void checkOwner(Long shopId, String username) {
+        UserAccount owner = getShop(shopId).getOwner();
+        if (owner == null || !owner.getUsername().equals(username.toLowerCase(Locale.ROOT))) {
+            throw new NotShopOwnerException(shopId);
+        }
     }
 
     // Finds a shop by id or throws ShopNotFoundException

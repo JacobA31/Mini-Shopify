@@ -132,4 +132,33 @@ class EditShopIntegrationTest {
         assertThat(idsOfShopsTagged(newTag)).containsExactly(shop.getId());
         assertThat(idsOfShopsTagged(oldTag)).doesNotContain(shop.getId());
     }
+
+    @Test
+    void anotherMerchantCannotOpenOrEditTheShop() throws Exception {
+        Shop shop = createShop();
+        String shopPath = "/shops/" + shop.getId();
+
+        // A second merchant in their own browser session
+        HttpClient otherMerchant = HttpClient.newBuilder()
+            .cookieHandler(new CookieManager(null, CookiePolicy.ACCEPT_ALL))
+            .build();
+        String otherCsrfToken = WebLogin.logInAsNew(Role.MERCHANT, userAccountService, otherMerchant, port);
+
+        for (String path : List.of(shopPath, shopPath + "/edit")) {
+            HttpRequest open = HttpRequest.newBuilder(URI.create("http://localhost:" + port + path)).build();
+            assertThat(otherMerchant.send(open, HttpResponse.BodyHandlers.ofString()).statusCode())
+                .as(path).isEqualTo(403);
+        }
+
+        HttpRequest save = HttpRequest.newBuilder(URI.create("http://localhost:" + port + shopPath + "/edit"))
+            .header("Content-Type", "application/x-www-form-urlencoded")
+            .header(WebLogin.CSRF_HEADER, otherCsrfToken)
+            .POST(HttpRequest.BodyPublishers.ofString("name=" + formValue("Taken Over")))
+            .build();
+        assertThat(otherMerchant.send(save, HttpResponse.BodyHandlers.ofString()).statusCode()).isEqualTo(403);
+        assertThat(shopRepository.findById(shop.getId()).orElseThrow().getName()).isEqualTo(shop.getName());
+
+        // The owner can still open it
+        assertThat(getPage(shopPath + "/edit").statusCode()).isEqualTo(200);
+    }
 }

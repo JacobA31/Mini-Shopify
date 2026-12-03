@@ -1,6 +1,7 @@
 package com.minishopify.service;
 
 import com.minishopify.dto.ShopForm;
+import com.minishopify.exception.NotShopOwnerException;
 import com.minishopify.model.Shop;
 import com.minishopify.model.Role;
 import com.minishopify.model.Tag;
@@ -96,6 +97,27 @@ class ShopServiceTest {
 
         assertThrows(IllegalStateException.class, () -> shopService.createShop(form, "nobody"));
         verify(shopRepository, never()).save(any(Shop.class));
+    }
+
+    @Test
+    void ownerCanManageTheirShop() {
+        when(shopRepository.findById(1L)).thenReturn(Optional.of(new Shop("Corner Store", null, merchant)));
+
+        shopService.checkOwner(1L, "Alice");
+    }
+
+    @Test
+    void anotherMerchantMayNotManageTheShop() {
+        when(shopRepository.findById(1L)).thenReturn(Optional.of(new Shop("Corner Store", null, merchant)));
+
+        assertThrows(NotShopOwnerException.class, () -> shopService.checkOwner(1L, "bob"));
+    }
+
+    @Test
+    void nobodyCanManageAShopWithoutAnOwner() {
+        when(shopRepository.findById(1L)).thenReturn(Optional.of(new Shop("Old Shop", null)));
+
+        assertThrows(NotShopOwnerException.class, () -> shopService.checkOwner(1L, "alice"));
     }
 
     @Test
