@@ -1,7 +1,12 @@
 package com.minishopify.controller;
 
-import java.security.Principal;
-
+import com.minishopify.exception.EmptyCartException;
+import com.minishopify.exception.InsufficientInventoryException;
+import com.minishopify.exception.OrderNotFoundException;
+import com.minishopify.exception.ProductNotFoundException;
+import com.minishopify.model.CustomerOrder;
+import com.minishopify.service.CartService;
+import com.minishopify.service.CheckoutService;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -10,12 +15,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-import com.minishopify.exception.EmptyCartException;
-import com.minishopify.exception.InsufficientInventoryException;
-import com.minishopify.exception.ProductNotFoundException;
-import com.minishopify.model.CustomerOrder;
-import com.minishopify.service.CartService;
-import com.minishopify.service.CheckoutService;
+import java.security.Principal;
 
 /** Handles checkout submission and the resulting order confirmation page. */
 @Controller
@@ -41,9 +41,8 @@ public class CheckoutController {
     @PostMapping("/checkout")
     public String checkout(Principal principal, RedirectAttributes redirectAttributes) {
         try {
-            // principal is null when nobody is logged in.
-            String customerUsername = principal == null ? null : principal.getName();
-            CustomerOrder order = checkoutService.checkout(customerUsername);
+            // Security only lets logged-in customers check out, so principal is the customer.
+            CustomerOrder order = checkoutService.checkout(principal.getName());
             // The service transaction has committed before it returns to this controller.
             cartService.clearCart();
             return "redirect:/checkout/confirmation/" + order.getId();
@@ -59,8 +58,15 @@ public class CheckoutController {
     }
 
     @GetMapping("/checkout/confirmation/{orderId}")
-    public String confirmation(@PathVariable Long orderId, Model model) {
-        model.addAttribute("order", checkoutService.getOrder(orderId));
+    public String confirmation(@PathVariable Long orderId, Principal principal, Model model) {
+        CustomerOrder order = checkoutService.getOrder(orderId);
+        // Only the customer who placed the order can see it (404, so order numbers can't be guessed).
+        // Orders from before login have no customer and stay visible.
+        String customer = order.getCustomerUsername();
+        if (customer != null && !customer.equals(principal.getName())) {
+            throw new OrderNotFoundException(orderId);
+        }
+        model.addAttribute("order", order);
         return "checkout/confirmation";
     }
 

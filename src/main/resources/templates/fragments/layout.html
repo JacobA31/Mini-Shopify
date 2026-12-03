@@ -28,6 +28,7 @@
     <nav>
         <a sec:authorize="!hasRole('CUSTOMER')" th:href="@{/shops/new}">Create a shop</a>
         <a sec:authorize="!hasRole('MERCHANT')" th:href="@{/cart}">Cart</a>
+        <a sec:authorize="hasRole('CUSTOMER')" th:href="@{/orders}">My orders</a>
         <th:block sec:authorize="isAnonymous()">
             <a th:href="@{/login}">Log in</a>
             <a th:href="@{/register}">Register</a>

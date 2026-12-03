@@ -20,7 +20,7 @@ import org.springframework.security.web.SecurityFilterChain;
  *   <li>Public: home and search, shop catalogs, product pictures, the cart, login, registration,
  *       and {@code /actuator/health} (the Azure health check and CI smoke test use it).</li>
  *   <li>{@code MERCHANT}: every other {@code /shops/**} page (create, details, edit, products).</li>
- *   <li>{@code CUSTOMER}: checkout and the order confirmation.</li>
+ *   <li>{@code CUSTOMER}: checkout, the order confirmation, and My orders ({@code /orders/**}).</li>
  *   <li>Anything else needs a login.</li>
  * </ul>
  *
@@ -43,10 +43,11 @@ public class SecurityConfig {
                         .requestMatchers("/", "/login", "/register", "/error", "/css/**", "/js/**").permitAll()
                         .requestMatchers("/actuator/health").permitAll()
                         .requestMatchers("/cart", "/cart/**").permitAll()
-                        .requestMatchers(HttpMethod.GET,
-                                "/shops/*/catalog", "/shops/*/products/*/image", "/products/*/image").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/products/*", "/products/*/image").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/shops/*/catalog", "/shops/*/products/*/image").permitAll()
                         .requestMatchers("/shops/**").hasRole("MERCHANT")
                         .requestMatchers("/checkout", "/checkout/**").hasRole("CUSTOMER")
+                        .requestMatchers("/orders", "/orders/**").hasRole("CUSTOMER")
                         .anyRequest().authenticated())
                 .formLogin(form -> form
                         .loginPage("/login")

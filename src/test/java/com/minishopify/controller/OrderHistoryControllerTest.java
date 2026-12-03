@@ -1,35 +1,37 @@
 package com.minishopify.controller;
 
+import com.minishopify.config.SecurityConfig;
+import com.minishopify.dto.OrderLineView;
+import com.minishopify.dto.OrderView;
+import com.minishopify.exception.OrderNotFoundException;
+import com.minishopify.service.OrderHistoryService;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.security.test.context.support.WithAnonymousUser;
+import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+
 import java.math.BigDecimal;
-import java.security.Principal;
 import java.time.LocalDateTime;
 import java.util.List;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
-import org.junit.jupiter.api.Test;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.springframework.test.web.servlet.MockMvc;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
-import com.minishopify.dto.OrderLineView;
-import com.minishopify.dto.OrderView;
-import com.minishopify.exception.OrderNotFoundException;
-import com.minishopify.service.OrderHistoryService;
-
 @WebMvcTest(OrderHistoryController.class)
+@Import(SecurityConfig.class)
+@WithMockUser(username = "alice", roles = "CUSTOMER")
 class OrderHistoryControllerTest {
-
-    /** Hard-coded logged-in customer until login is merged. */
-    private static final Principal ALICE = () -> "alice";
 
     @Autowired
     private MockMvc mockMvc;
@@ -40,7 +42,7 @@ class OrderHistoryControllerTest {
     void listsTheCustomersOrdersWithLinksToEachOne() throws Exception {
         when(orderHistoryService.getOrders("alice")).thenReturn(List.of(order()));
 
-        mockMvc.perform(get("/orders").principal(ALICE))
+        mockMvc.perform(get("/orders"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("orders/list"))
                 .andExpect(content().string(containsString("Order #8")))
@@ -53,7 +55,7 @@ class OrderHistoryControllerTest {
     void customerWithNoOrdersSeesAnEmptyMessage() throws Exception {
         when(orderHistoryService.getOrders("alice")).thenReturn(List.of());
 
-        mockMvc.perform(get("/orders").principal(ALICE))
+        mockMvc.perform(get("/orders"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("You haven't placed any orders yet.")))
                 .andExpect(content().string(not(containsString("<table"))));
@@ -63,7 +65,7 @@ class OrderHistoryControllerTest {
     void orderDetailsShowEachProductAndTheTotal() throws Exception {
         when(orderHistoryService.getOrder("alice", 8L)).thenReturn(order());
 
-        mockMvc.perform(get("/orders/8").principal(ALICE))
+        mockMvc.perform(get("/orders/8"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("orders/details"))
                 .andExpect(content().string(containsString("Butter tarts")))
@@ -77,14 +79,25 @@ class OrderHistoryControllerTest {
     void someoneElsesOrderReturns404() throws Exception {
         when(orderHistoryService.getOrder("alice", 99L)).thenThrow(new OrderNotFoundException(99L));
 
-        mockMvc.perform(get("/orders/99").principal(ALICE))
+        mockMvc.perform(get("/orders/99"))
                 .andExpect(status().isNotFound());
     }
 
     @Test
-    void notLoggedInIsSentToLogin() throws Exception {
+    @WithAnonymousUser
+    void visitorIsSentToTheLoginPage() throws Exception {
         mockMvc.perform(get("/orders"))
+                .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/login"));
+
+        verifyNoInteractions(orderHistoryService);
+    }
+
+    @Test
+    @WithMockUser(username = "maria", roles = "MERCHANT")
+    void merchantIsForbidden() throws Exception {
+        mockMvc.perform(get("/orders"))
+                .andExpect(status().isForbidden());
 
         verifyNoInteractions(orderHistoryService);
     }
