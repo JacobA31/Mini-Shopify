@@ -204,6 +204,7 @@ classDiagram
         CUSTOMER
     }
     UserAccount --> Role : role
+    Shop "*" --> "0..1" UserAccount : owner
     Shop "*" -- "*" Tag : tags
     Product "*" --> "1" Shop : shop
     CustomerOrder "1" *-- "1..*" OrderLine
@@ -221,6 +222,7 @@ erDiagram
         BIGINT id PK
         VARCHAR(255) name
         VARCHAR(255) description
+        BIGINT owner_id FK "merchant who created it"
     }
     TAGS {
         BIGINT id PK
@@ -260,6 +262,7 @@ erDiagram
         VARCHAR(20) role "MERCHANT or CUSTOMER"
     }
 
+    USER_ACCOUNTS |o--o{ SHOPS : owns
     SHOPS ||--o{ SHOP_TAGS : has
     TAGS ||--o{ SHOP_TAGS : labels
     SHOPS ||--o{ PRODUCTS : sells
