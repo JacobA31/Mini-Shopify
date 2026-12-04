@@ -2,9 +2,9 @@
 -- Matches the owner field in com.minishopify.model.Shop.
 --
 -- owner_id can be null because the live database already has shops created before accounts
--- existed. Those are given to the demo merchant below if that account exists.
+-- existed. Those are given to the demo merchant below.
 --
--- If someone else merges a V3 migration before this one, rename this file to the next free
+-- If someone else merges a V4 migration before this one, rename this file to the next free
 -- number (see CONTRIBUTING.md, "Changing the database schema").
 
 alter table shops add column owner_id bigint;
