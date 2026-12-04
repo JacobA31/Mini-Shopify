@@ -1,5 +1,22 @@
 package com.minishopify.service;
 
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.Optional;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import static org.mockito.ArgumentMatchers.any;
+import org.mockito.Mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.util.ReflectionTestUtils;
+
 import com.minishopify.exception.EmptyCartException;
 import com.minishopify.exception.InsufficientInventoryException;
 import com.minishopify.exception.OrderNotFoundException;
@@ -10,23 +27,6 @@ import com.minishopify.model.Product;
 import com.minishopify.model.Shop;
 import com.minishopify.repository.CustomerOrderRepository;
 import com.minishopify.repository.ProductRepository;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.test.util.ReflectionTestUtils;
-
-import java.math.BigDecimal;
-import java.util.List;
-import java.util.Optional;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.when;
 
 /** Business rules with a real cart and mocked repositories; transactions are tested separately. */
 @ExtendWith(MockitoExtension.class)
@@ -70,6 +70,26 @@ class CheckoutServiceTest {
         verify(orderRepository).save(order);
         // The controller clears the cart only after the transaction commits.
         assertThat(cart.getTotalQuantity()).isEqualTo(3);
+    }
+
+    @Test
+    void checkoutSavesWhichCustomerPlacedTheOrder() {
+        Product tarts = product(10L, "Butter tarts", "12.50", 5);
+        cart.setQuantity(10L, 1);
+        when(productRepository.findAllById(any())).thenReturn(List.of(tarts));
+        when(orderRepository.save(any(CustomerOrder.class))).thenAnswer(call -> call.getArgument(0));
+
+        assertThat(service.checkout("alice").getCustomerUsername()).isEqualTo("alice");
+    }
+
+    @Test
+    void checkoutWithoutLoginLeavesTheCustomerEmpty() {
+        Product tarts = product(10L, "Butter tarts", "12.50", 5);
+        cart.setQuantity(10L, 1);
+        when(productRepository.findAllById(any())).thenReturn(List.of(tarts));
+        when(orderRepository.save(any(CustomerOrder.class))).thenAnswer(call -> call.getArgument(0));
+
+        assertThat(service.checkout().getCustomerUsername()).isNull();
     }
 
     @Test
