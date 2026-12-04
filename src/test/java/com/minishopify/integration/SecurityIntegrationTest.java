@@ -142,6 +142,18 @@ class SecurityIntegrationTest {
     }
 
     @Test
+    void merchantsCannotOpenAnotherMerchantsShopPages() throws Exception {
+        WebLogin.logInAsNew(Role.MERCHANT, userAccountService, http, port);
+
+        for (String path : merchantPages()) {
+            if (!path.equals("/shops/new")) {
+                assertThat(get(path).statusCode()).as(path).isEqualTo(403);
+            }
+        }
+        assertThat(get("/shops/new").statusCode()).isEqualTo(200);
+    }
+
+    @Test
     void merchantsCanOpenMerchantPagesButNotCheckOut() throws Exception {
         WebLogin.logIn(ownerUsername, WebLogin.PASSWORD, http, port);
         String csrfToken = WebLogin.csrfToken(http, port);
