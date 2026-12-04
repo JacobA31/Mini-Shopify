@@ -49,11 +49,14 @@ class EditShopIntegrationTest {
     private UserAccountService userAccountService;
 
     private String csrfToken;
+    private String merchantUsername;
 
-    // The merchant pages need a logged-in merchant
+    // The merchant pages need a logged-in merchant who also owns the shops this test creates
     @BeforeEach
     void logInAsMerchant() throws Exception {
-        csrfToken = WebLogin.logInAsNew(Role.MERCHANT, userAccountService, http, port);
+        merchantUsername = WebLogin.createAccount(userAccountService, Role.MERCHANT);
+        WebLogin.logIn(merchantUsername, WebLogin.PASSWORD, http, port);
+        csrfToken = WebLogin.csrfToken(http, port);
     }
 
     private HttpResponse<String> getPage(String path) throws Exception {
@@ -82,7 +85,7 @@ class EditShopIntegrationTest {
         form.setName("Edit Test Shop " + UUID.randomUUID());
         form.setDescription("Before editing");
         form.setTags(List.of(tags));
-        return shopService.createShop(form);
+        return shopService.createShop(form, merchantUsername);
     }
 
     private List<Long> idsOfShopsTagged(String tag) {
@@ -128,5 +131,34 @@ class EditShopIntegrationTest {
         assertThat(idsOfShopsTagged(keptTag)).containsExactly(shop.getId());
         assertThat(idsOfShopsTagged(newTag)).containsExactly(shop.getId());
         assertThat(idsOfShopsTagged(oldTag)).doesNotContain(shop.getId());
+    }
+
+    @Test
+    void anotherMerchantCannotOpenOrEditTheShop() throws Exception {
+        Shop shop = createShop();
+        String shopPath = "/shops/" + shop.getId();
+
+        // A second merchant in their own browser session
+        HttpClient otherMerchant = HttpClient.newBuilder()
+            .cookieHandler(new CookieManager(null, CookiePolicy.ACCEPT_ALL))
+            .build();
+        String otherCsrfToken = WebLogin.logInAsNew(Role.MERCHANT, userAccountService, otherMerchant, port);
+
+        for (String path : List.of(shopPath, shopPath + "/edit")) {
+            HttpRequest open = HttpRequest.newBuilder(URI.create("http://localhost:" + port + path)).build();
+            assertThat(otherMerchant.send(open, HttpResponse.BodyHandlers.ofString()).statusCode())
+                .as(path).isEqualTo(403);
+        }
+
+        HttpRequest save = HttpRequest.newBuilder(URI.create("http://localhost:" + port + shopPath + "/edit"))
+            .header("Content-Type", "application/x-www-form-urlencoded")
+            .header(WebLogin.CSRF_HEADER, otherCsrfToken)
+            .POST(HttpRequest.BodyPublishers.ofString("name=" + formValue("Taken Over")))
+            .build();
+        assertThat(otherMerchant.send(save, HttpResponse.BodyHandlers.ofString()).statusCode()).isEqualTo(403);
+        assertThat(shopRepository.findById(shop.getId()).orElseThrow().getName()).isEqualTo(shop.getName());
+
+        // The owner can still open it
+        assertThat(getPage(shopPath + "/edit").statusCode()).isEqualTo(200);
     }
 }

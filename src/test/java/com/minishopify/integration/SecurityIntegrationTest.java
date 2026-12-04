@@ -51,13 +51,17 @@ class SecurityIntegrationTest {
     private HttpClient http;
     private Shop shop;
     private Product tarts;
+    /** The merchant who owns {@link #shop} only they can open its merchant pages. */
+    private String ownerUsername;
 
     @BeforeEach
     void setUp() {
         http = HttpClient.newBuilder()
                 .cookieHandler(new CookieManager(null, CookiePolicy.ACCEPT_ALL))
                 .build();
-        shop = shopRepository.save(new Shop("Security Test Shop " + UUID.randomUUID(), null));
+        ownerUsername = WebLogin.createAccount(userAccountService, Role.MERCHANT);
+        shop = shopRepository.save(new Shop("Security Test Shop " + UUID.randomUUID(), null,
+                userAccountRepository.findByUsername(ownerUsername).orElseThrow()));
         tarts = productRepository.save(new Product(shop, "Butter tarts", null, new BigDecimal("12.50"), 5));
     }
 
@@ -138,8 +142,21 @@ class SecurityIntegrationTest {
     }
 
     @Test
+    void merchantsCannotOpenAnotherMerchantsShopPages() throws Exception {
+        WebLogin.logInAsNew(Role.MERCHANT, userAccountService, http, port);
+
+        for (String path : merchantPages()) {
+            if (!path.equals("/shops/new")) {
+                assertThat(get(path).statusCode()).as(path).isEqualTo(403);
+            }
+        }
+        assertThat(get("/shops/new").statusCode()).isEqualTo(200);
+    }
+
+    @Test
     void merchantsCanOpenMerchantPagesButNotCheckOut() throws Exception {
-        String csrfToken = WebLogin.logInAsNew(Role.MERCHANT, userAccountService, http, port);
+        WebLogin.logIn(ownerUsername, WebLogin.PASSWORD, http, port);
+        String csrfToken = WebLogin.csrfToken(http, port);
 
         for (String path : merchantPages()) {
             assertThat(get(path).statusCode()).as(path).isEqualTo(200);

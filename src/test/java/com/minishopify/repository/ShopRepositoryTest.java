@@ -1,7 +1,9 @@
 package com.minishopify.repository;
 
+import com.minishopify.model.Role;
 import com.minishopify.model.Shop;
 import com.minishopify.model.Tag;
+import com.minishopify.model.UserAccount;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -24,6 +26,9 @@ class ShopRepositoryTest {
 
     @Autowired
     private TagRepository tagRepository;
+
+    @Autowired
+    private UserAccountRepository userAccountRepository;
 
     @Autowired
     private EntityManager entityManager;
@@ -89,6 +94,18 @@ class ShopRepositoryTest {
     @Test
     void partialTagDoesNotMatch() {
         assertTrue(shopRepository.findByTags_NameIgnoreCase("cof").isEmpty());
+    }
+
+    @Test
+    void savedShopKeepsItsOwner() {
+        UserAccount merchant = userAccountRepository.save(new UserAccount("alice", "hash", Role.MERCHANT));
+        Shop shop = shopRepository.save(new Shop("Alice's Shop", "Owned by Alice", merchant));
+        entityManager.flush();
+        entityManager.clear();
+
+        Shop found = shopRepository.findById(shop.getId()).orElseThrow();
+
+        assertEquals("alice", found.getOwner().getUsername());
     }
 
 }

@@ -5,7 +5,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.security.test.context.support.WithMockUser;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import com.minishopify.dto.ShopForm;
-import com.minishopify.model.Shop;
+import com.minishopify.exception.NotShopOwnerException;
 import com.minishopify.service.ShopService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -15,9 +15,11 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
@@ -45,7 +47,7 @@ class ShopControllerTest {
                 .andExpect(view().name("shops/new"))
                 .andExpect(model().attributeHasFieldErrors("shopForm", "name"));
 
-        verify(shopService, never()).createShop(any(ShopForm.class));
+        verify(shopService, never()).createShop(any(ShopForm.class), any());
     }
 
     @Test
@@ -72,12 +74,22 @@ class ShopControllerTest {
 
     @Test
     void blankNameOnEditReturnsFormWithValidationError() throws Exception {
-        when(shopService.getShop(1L)).thenReturn(new Shop("Corner Store", null));
-
         mockMvc.perform(post("/shops/1/edit").with(csrf()).param("name", "   "))
                 .andExpect(status().isOk())
                 .andExpect(view().name("shops/edit"))
                 .andExpect(model().attributeHasFieldErrors("shopForm", "name"));
+
+        verify(shopService, never()).updateShop(any(Long.class), any(ShopForm.class));
+    }
+
+    @Test
+    void anotherMerchantGetsForbiddenAndCannotEdit() throws Exception {
+        doThrow(new NotShopOwnerException(1L)).when(shopService).checkOwner(1L, "user");
+
+        mockMvc.perform(get("/shops/1/edit")).andExpect(status().isForbidden());
+        mockMvc.perform(get("/shops/1")).andExpect(status().isForbidden());
+        mockMvc.perform(post("/shops/1/edit").with(csrf()).param("name", "Taken Over"))
+                .andExpect(status().isForbidden());
 
         verify(shopService, never()).updateShop(any(Long.class), any(ShopForm.class));
     }

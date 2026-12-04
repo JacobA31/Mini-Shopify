@@ -3,8 +3,10 @@ package com.minishopify.integration;
 import com.minishopify.model.Product;
 import com.minishopify.model.Role;
 import com.minishopify.model.Shop;
+import com.minishopify.model.UserAccount;
 import com.minishopify.repository.ProductRepository;
 import com.minishopify.repository.ShopRepository;
+import com.minishopify.repository.UserAccountRepository;
 import com.minishopify.service.UserAccountService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -50,12 +52,19 @@ class ProductIntegrationTest {
     @Autowired
     private UserAccountService userAccountService;
 
-    private String csrfToken;
+    @Autowired
+    private UserAccountRepository userAccountRepository;
 
-    // The merchant pages need a logged-in merchant
+    private String csrfToken;
+    private UserAccount merchant;
+
+    // The product pages need a logged-in merchant who also owns the shops this test creates
     @BeforeEach
     void logInAsMerchant() throws Exception {
-        csrfToken = WebLogin.logInAsNew(Role.MERCHANT, userAccountService, http, port);
+        String username = WebLogin.createAccount(userAccountService, Role.MERCHANT);
+        WebLogin.logIn(username, WebLogin.PASSWORD, http, port);
+        csrfToken = WebLogin.csrfToken(http, port);
+        merchant = userAccountRepository.findByUsername(username).orElseThrow();
     }
 
     private HttpResponse<String> getPage(String path) throws Exception {
@@ -114,7 +123,7 @@ class ProductIntegrationTest {
 
     // A shop for the products to belong to
     private Shop createShop() {
-        return shopRepository.save(new Shop("Product Test Shop " + UUID.randomUUID(), "A shop for product tests"));
+        return shopRepository.save(new Shop("Product Test Shop " + UUID.randomUUID(), "A shop for product tests", merchant));
     }
 
     private String productForm(String name, String price, String inventory) {

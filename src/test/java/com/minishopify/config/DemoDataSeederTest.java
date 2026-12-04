@@ -49,7 +49,7 @@ class DemoDataSeederTest {
 
         seeder.run(null);
 
-        verify(shopService, never()).createShop(any());
+        verify(shopService, never()).createShop(any(), any());
         verify(productService, never()).addProduct(anyLong(), any());
     }
 
@@ -58,14 +58,14 @@ class DemoDataSeederTest {
         when(shopService.hasShops()).thenReturn(false);
         Shop savedShop = mock(Shop.class);
         when(savedShop.getId()).thenReturn(42L);
-        when(shopService.createShop(any())).thenReturn(savedShop);
+        when(shopService.createShop(any(), any())).thenReturn(savedShop);
 
         seeder.run(null);
 
         int productCount = DemoDataSeeder.DEMO_SHOPS.stream().mapToInt(shop -> shop.products().size()).sum();
         ArgumentCaptor<ShopForm> shops = ArgumentCaptor.forClass(ShopForm.class);
         ArgumentCaptor<ProductForm> products = ArgumentCaptor.forClass(ProductForm.class);
-        verify(shopService, times(DemoDataSeeder.DEMO_SHOPS.size())).createShop(shops.capture());
+        verify(shopService, times(DemoDataSeeder.DEMO_SHOPS.size())).createShop(shops.capture(), eq("demo-merchant"));
         verify(productService, times(productCount)).addProduct(eq(42L), products.capture());
 
         assertThat(shops.getAllValues()).allSatisfy(form -> {

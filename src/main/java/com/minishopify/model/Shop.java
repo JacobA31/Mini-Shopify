@@ -9,6 +9,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.JoinTable;
 import jakarta.persistence.ManyToMany;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
 import java.util.HashSet;
@@ -37,6 +38,11 @@ public class Shop {
     )
     private Set<Tag> tags = new HashSet<>();
 
+    //The merchant who created the shop.
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "owner_id")
+    private UserAccount owner;
+
     // Required by JPA
     protected Shop() {
     }
@@ -44,6 +50,11 @@ public class Shop {
     public Shop(String name, String description) {
         this.name = Objects.requireNonNull(name, "name must not be null");
         this.description = description;
+    }
+
+    public Shop(String name, String description, UserAccount owner) {
+        this(name, description);
+        this.owner = Objects.requireNonNull(owner, "owner must not be null");
     }
 
     public Long getId() {
@@ -60,6 +71,10 @@ public class Shop {
 
     public Set<Tag> getTags() {
         return tags;
+    }
+
+    public UserAccount getOwner() {
+        return owner;
     }
 
     public void addTag(Tag tag) {

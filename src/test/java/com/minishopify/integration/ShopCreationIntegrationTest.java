@@ -4,6 +4,7 @@ import com.minishopify.model.Role;
 import com.minishopify.model.Shop;
 import com.minishopify.repository.ShopRepository;
 import com.minishopify.repository.TagRepository;
+import com.minishopify.repository.UserAccountRepository;
 import com.minishopify.service.UserAccountService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -48,12 +49,18 @@ class ShopCreationIntegrationTest {
     @Autowired
     private UserAccountService userAccountService;
 
-    private String csrfToken;
+    @Autowired
+    private UserAccountRepository userAccountRepository;
 
-    // The merchant pages need a logged-in merchant
+    private String csrfToken;
+    private String merchantUsername;
+
+    // The merchant pages need a logged-in merchant who becomes the owner of the shops created here
     @BeforeEach
     void logInAsMerchant() throws Exception {
-        csrfToken = WebLogin.logInAsNew(Role.MERCHANT, userAccountService, http, port);
+        merchantUsername = WebLogin.createAccount(userAccountService, Role.MERCHANT);
+        WebLogin.logIn(merchantUsername, WebLogin.PASSWORD, http, port);
+        csrfToken = WebLogin.csrfToken(http, port);
     }
 
     private HttpResponse<String> getPage(String path) throws Exception {
@@ -110,6 +117,10 @@ class ShopCreationIntegrationTest {
                 .extracting(tag -> tag.getName())
                 .containsExactly(normalizedTag);
         assertThat(tagRepository.findByName(normalizedTag)).isPresent();
+
+        // The merchant who submitted the form owns the shop
+        Long merchantId = userAccountRepository.findByUsername(merchantUsername).orElseThrow().getId();
+        assertThat(savedShops.get(0).getOwner().getId()).isEqualTo(merchantId);
     }
 
     @Test

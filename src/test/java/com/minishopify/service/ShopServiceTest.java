@@ -1,10 +1,14 @@
 package com.minishopify.service;
 
 import com.minishopify.dto.ShopForm;
+import com.minishopify.exception.NotShopOwnerException;
 import com.minishopify.model.Shop;
+import com.minishopify.model.Role;
 import com.minishopify.model.Tag;
+import com.minishopify.model.UserAccount;
 import com.minishopify.repository.ShopRepository;
 import com.minishopify.repository.TagRepository;
+import com.minishopify.repository.UserAccountRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -16,6 +20,8 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -32,6 +38,11 @@ class ShopServiceTest {
     @Mock
     private TagRepository tagRepository;
 
+    @Mock
+    private UserAccountRepository userAccountRepository;
+
+    private final UserAccount merchant = new UserAccount("alice", "hash", Role.MERCHANT);
+
     @InjectMocks
     private ShopService shopService;
 
@@ -42,14 +53,16 @@ class ShopServiceTest {
         form.setDescription("A small local shop");
         form.setTags(List.of(" Coffee ", "coffee", ""));
 
+        when(userAccountRepository.findByUsername("alice")).thenReturn(Optional.of(merchant));
         when(tagRepository.findByName("coffee")).thenReturn(Optional.empty());
         when(tagRepository.save(any(Tag.class)))
                 .thenAnswer(invocation -> (Tag) invocation.getArgument(0));
         when(shopRepository.save(any(Shop.class)))
                 .thenAnswer(invocation -> (Shop) invocation.getArgument(0));
 
-        Shop createdShop = shopService.createShop(form);
+        Shop createdShop = shopService.createShop(form, "alice");
 
+        assertSame(merchant, createdShop.getOwner());
         assertEquals("Corner Store", createdShop.getName());
         assertEquals("A small local shop", createdShop.getDescription());
         assertEquals(1, createdShop.getTags().size());
@@ -64,15 +77,47 @@ class ShopServiceTest {
         form.setName("Tagless Shop");
         form.setTags(List.of());
 
+        when(userAccountRepository.findByUsername("alice")).thenReturn(Optional.of(merchant));
         when(shopRepository.save(any(Shop.class)))
                 .thenAnswer(invocation -> (Shop) invocation.getArgument(0));
 
-        Shop createdShop = shopService.createShop(form);
+        Shop createdShop = shopService.createShop(form, "alice");
 
         assertTrue(createdShop.getTags().isEmpty());
         verify(shopRepository).save(createdShop);
         verify(tagRepository, never()).findByName(anyString());
         verify(tagRepository, never()).save(any(Tag.class));
+    }
+
+    @Test
+    void createShopForUnknownOwnerFails() {
+        ShopForm form = new ShopForm();
+        form.setName("nonexistent Shop");
+        when(userAccountRepository.findByUsername("nobody")).thenReturn(Optional.empty());
+
+        assertThrows(IllegalStateException.class, () -> shopService.createShop(form, "nobody"));
+        verify(shopRepository, never()).save(any(Shop.class));
+    }
+
+    @Test
+    void ownerCanManageTheirShop() {
+        when(shopRepository.findById(1L)).thenReturn(Optional.of(new Shop("Corner Store", null, merchant)));
+
+        shopService.checkOwner(1L, "Alice");
+    }
+
+    @Test
+    void anotherMerchantMayNotManageTheShop() {
+        when(shopRepository.findById(1L)).thenReturn(Optional.of(new Shop("Corner Store", null, merchant)));
+
+        assertThrows(NotShopOwnerException.class, () -> shopService.checkOwner(1L, "bob"));
+    }
+
+    @Test
+    void nobodyCanManageAShopWithoutAnOwner() {
+        when(shopRepository.findById(1L)).thenReturn(Optional.of(new Shop("Old Shop", null)));
+
+        assertThrows(NotShopOwnerException.class, () -> shopService.checkOwner(1L, "alice"));
     }
 
     @Test

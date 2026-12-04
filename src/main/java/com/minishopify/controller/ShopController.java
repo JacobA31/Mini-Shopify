@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.security.Principal;
 import java.util.List;
 
 // Web pages and form submissions for creating and editing shops
@@ -35,13 +36,14 @@ public class ShopController {
     public String createShop(
             @Valid @ModelAttribute("shopForm") ShopForm shopForm,
             BindingResult bindingResult,
+            Principal principal,
             RedirectAttributes redirectAttributes
     ) {
         if (bindingResult.hasErrors()) {
             return "shops/new";
         }
 
-        Shop createdShop = shopService.createShop(shopForm);
+        Shop createdShop = shopService.createShop(shopForm, principal.getName());
         List<String> createdTagNames = createdShop.getTags().stream()
                 .map(tag -> tag.getName())
                 .sorted()
@@ -63,7 +65,8 @@ public class ShopController {
     }
 
     @GetMapping("/shops/{shopId}/edit")
-    public String showEditForm(@PathVariable Long shopId, Model model) {
+    public String showEditForm(@PathVariable Long shopId, Principal principal, Model model) {
+        shopService.checkOwner(shopId, principal.getName());
         model.addAttribute("shopForm", shopService.getShopForm(shopId));
         model.addAttribute("shopId", shopId);
         return "shops/edit";
@@ -74,11 +77,14 @@ public class ShopController {
             @PathVariable Long shopId,
             @Valid @ModelAttribute("shopForm") ShopForm shopForm,
             BindingResult bindingResult,
+            Principal principal,
             Model model,
             RedirectAttributes redirectAttributes
     ) {
+        // Checked first so another merchant gets a 403 and an unknown shop a 404
+        shopService.checkOwner(shopId, principal.getName());
+
         if (bindingResult.hasErrors()) {
-            shopService.getShop(shopId); // a 404 for an unknown shop not the form
             model.addAttribute("shopId", shopId);
             return "shops/edit";
         }
@@ -92,7 +98,8 @@ public class ShopController {
 
     // The merchant's page for one shop with its info
     @GetMapping("/shops/{shopId}")
-    public String showShopDetails(@PathVariable Long shopId, Model model) {
+    public String showShopDetails(@PathVariable Long shopId, Principal principal, Model model) {
+        shopService.checkOwner(shopId, principal.getName());
         model.addAttribute("shopDetails", shopService.getShopDetails(shopId));
         model.addAttribute("shopId", shopId);
         return "shops/details";

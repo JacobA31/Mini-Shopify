@@ -5,9 +5,11 @@ import org.springframework.context.annotation.Import;
 import org.springframework.security.test.context.support.WithMockUser;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import com.minishopify.dto.ProductForm;
+import com.minishopify.exception.NotShopOwnerException;
 import com.minishopify.model.Product;
 import com.minishopify.model.Shop;
 import com.minishopify.service.ProductService;
+import com.minishopify.service.ShopService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -42,6 +44,9 @@ class ProductControllerTest {
 
     @MockitoBean
     private ProductService productService;
+
+    @MockitoBean
+    private ShopService shopService;
 
     @Test
     void invalidProduct() throws Exception {
@@ -183,5 +188,23 @@ class ProductControllerTest {
             .andExpect(status().isOk())
             .andExpect(view().name("products/list"))
             .andExpect(model().attributeExists("shop", "products"));
+    }
+
+    @Test
+    void anotherMerchantGetsForbiddenOnProductPages() throws Exception {
+        doThrow(new NotShopOwnerException(1L)).when(shopService).checkOwner(1L, "user");
+
+        mockMvc.perform(get("/shops/1/products")).andExpect(status().isForbidden());
+        mockMvc.perform(get("/shops/1/products/new")).andExpect(status().isForbidden());
+        mockMvc.perform(get("/shops/1/products/7/edit")).andExpect(status().isForbidden());
+        mockMvc.perform(post("/shops/1/products").with(csrf())
+                .param("name", "Sneaky").param("price", "1.00").param("inventory", "1"))
+            .andExpect(status().isForbidden());
+        mockMvc.perform(post("/shops/1/products/7/edit").with(csrf())
+                .param("name", "Sneaky").param("price", "1.00").param("inventory", "1"))
+            .andExpect(status().isForbidden());
+
+        verify(productService, never()).addProduct(any(Long.class), any(ProductForm.class));
+        verify(productService, never()).updateProduct(any(Long.class), any(Long.class), any(ProductForm.class));
     }
 }

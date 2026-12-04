@@ -57,6 +57,13 @@ public class DemoDataSeeder implements ApplicationRunner {
             new DemoAccount("demo-customer", "customer123", Role.CUSTOMER)
     );
 
+    // The demo shops belong to the demo merchant
+    static final String DEMO_SHOP_OWNER = DEMO_ACCOUNTS.stream()
+            .filter(account -> account.role() == Role.MERCHANT)
+            .findFirst()
+            .orElseThrow()
+            .username();
+
     static final List<DemoShop> DEMO_SHOPS = List.of(
         new DemoShop("Rideau Roasters", "Small-batch coffee, roasted in Ottawa every week.",
             List.of("coffee", "local", "food"),
@@ -109,7 +116,7 @@ public class DemoDataSeeder implements ApplicationRunner {
         }
 
         for (DemoShop demoShop : DEMO_SHOPS) {
-            Shop shop = shopService.createShop(toShopForm(demoShop));
+            Shop shop = shopService.createShop(toShopForm(demoShop), DEMO_SHOP_OWNER);
             for (DemoProduct demoProduct : demoShop.products()) {
                 productService.addProduct(shop.getId(), toProductForm(demoProduct));
             }
