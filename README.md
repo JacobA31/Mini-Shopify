@@ -186,6 +186,7 @@ classDiagram
         Long id
         LocalDateTime placedAt
         BigDecimal total
+        String customerUsername
     }
     class OrderLine {
         Long id
@@ -247,6 +248,7 @@ erDiagram
         BIGINT id PK
         TIMESTAMP placed_at
         DECIMAL total "precision 12, scale 2"
+        VARCHAR(100) customer_username "null for orders placed before login"
     }
     ORDER_LINES {
         BIGINT id PK
@@ -272,6 +274,9 @@ erDiagram
 
 The relationship lines above show the foreign-key links between tables. `SHOP_TAGS` has a composite
 primary key made from `shop_id` and `tag_id`.
+
+`CUSTOMER_ORDERS.customer_username` is the username of the customer who placed the order; the
+*My orders* page (`/orders`) shows a customer only the orders with their username.
 
 `ORDER_LINES` records the quantity and price of each product at checkout. The `@Version` field on
 `Product` lets Hibernate detect concurrent inventory updates and prevent selling more than is in stock.

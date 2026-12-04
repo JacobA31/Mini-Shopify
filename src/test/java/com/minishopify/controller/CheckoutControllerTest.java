@@ -37,6 +37,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @Import(SecurityConfig.class)
+// Logged in as the customer "user" (@WithMockUser's default username)
 @WithMockUser(roles = "CUSTOMER")
 @WebMvcTest(CheckoutController.class)
 class CheckoutControllerTest {
@@ -51,21 +52,21 @@ class CheckoutControllerTest {
     @Test
     void successfulCheckoutClearsCartAfterServiceReturnsAndRedirectsToConfirmation() throws Exception {
         CustomerOrder order = order();
-        when(checkoutService.checkout()).thenReturn(order);
+        when(checkoutService.checkout("user")).thenReturn(order);
 
         mockMvc.perform(post("/checkout").with(csrf()))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/checkout/confirmation/7"));
 
         var calls = inOrder(checkoutService, cartService);
-        calls.verify(checkoutService).checkout();
+        calls.verify(checkoutService).checkout("user");
         calls.verify(cartService).clearCart();
     }
 
     @ParameterizedTest
     @MethodSource("checkoutErrors")
     void rejectedCheckoutShowsErrorAndPreservesCart(RuntimeException error) throws Exception {
-        when(checkoutService.checkout()).thenThrow(error);
+        when(checkoutService.checkout("user")).thenThrow(error);
 
         mockMvc.perform(post("/checkout").with(csrf()))
                 .andExpect(status().is3xxRedirection())
@@ -82,7 +83,7 @@ class CheckoutControllerTest {
 
     @Test
     void concurrentInventoryChangeShowsFriendlyErrorAndPreservesCart() throws Exception {
-        when(checkoutService.checkout()).thenThrow(new OptimisticLockingFailureException("stale version"));
+        when(checkoutService.checkout("user")).thenThrow(new OptimisticLockingFailureException("stale version"));
 
         mockMvc.perform(post("/checkout").with(csrf()))
                 .andExpect(redirectedUrl("/cart"))
@@ -106,6 +107,24 @@ class CheckoutControllerTest {
     }
 
     @Test
+    void customerSeesTheConfirmationOfTheirOwnOrder() throws Exception {
+        CustomerOrder order = order("user");
+        when(checkoutService.getOrder(7L)).thenReturn(order);
+
+        mockMvc.perform(get("/checkout/confirmation/7"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("View my orders")));
+    }
+
+    @Test
+    void anotherCustomersConfirmationReturns404() throws Exception {
+        when(checkoutService.getOrder(7L)).thenReturn(order("someone-else"));
+
+        mockMvc.perform(get("/checkout/confirmation/7"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
     void unknownConfirmationReturns404() throws Exception {
         when(checkoutService.getOrder(99L)).thenThrow(new OrderNotFoundException(99L));
 
@@ -114,7 +133,11 @@ class CheckoutControllerTest {
     }
 
     private CustomerOrder order() {
-        CustomerOrder order = new CustomerOrder(LocalDateTime.now());
+        return order(null);
+    }
+
+    private CustomerOrder order(String customerUsername) {
+        CustomerOrder order = new CustomerOrder(LocalDateTime.now(), customerUsername);
         ReflectionTestUtils.setField(order, "id", 7L);
         Product product = new Product(new Shop("Maple Goods", null), "Butter tarts", null,
                 new BigDecimal("12.50"), 5);
