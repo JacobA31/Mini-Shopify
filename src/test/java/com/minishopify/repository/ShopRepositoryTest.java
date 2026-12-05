@@ -108,4 +108,24 @@ class ShopRepositoryTest {
         assertEquals("alice", found.getOwner().getUsername());
     }
 
+    @Test
+    void dashboardFindsOnlyOwnedShopsInNameOrderWithTagsLoaded() {
+        UserAccount alice = userAccountRepository.save(new UserAccount("alice", "hash", Role.MERCHANT));
+        UserAccount bob = userAccountRepository.save(new UserAccount("bob", "hash", Role.MERCHANT));
+        shopRepository.save(new Shop("Zebra", null, alice));
+        Shop first = new Shop("Apple", null, alice);
+        first.addTag(tagRepository.findByName("books").orElseThrow());
+        shopRepository.save(first);
+        shopRepository.save(new Shop("Bob's shop", null, bob));
+        entityManager.flush();
+        entityManager.clear();
+
+        List<Shop> shops = shopRepository.findByOwner_UsernameOrderByNameAscIdAsc("alice");
+        entityManager.clear();
+
+        assertEquals(List.of("Apple", "Zebra"), shops.stream().map(Shop::getName).toList());
+        assertEquals(List.of("books"), shops.get(0).getTags().stream().map(Tag::getName).toList());
+        assertTrue(shopRepository.findByOwner_UsernameOrderByNameAscIdAsc("nobody").isEmpty());
+    }
+
 }
