@@ -70,9 +70,8 @@ src/test/java/com/minishopify/    Mirrors the main package structure
 
 ## Domain model
 
-> `UserAccount` (login, #33) and the Sprint 1–2 entities are implemented. The relationships marked
-> *Sprint 3* are planned (shop owners and order history) and don't exist yet. When they are implemented, update the README's UML
-> diagram and DB schema in the same PR.
+> Login, shop ownership, and customer order history are implemented. The merchant dashboard reads
+> those existing entities. It adds no tables or migrations. The README contains the database schema.
 
 ```mermaid
 classDiagram
@@ -100,6 +99,7 @@ classDiagram
         Long id
         LocalDateTime placedAt
         BigDecimal total
+        String customerUsername
     }
     class OrderLine {
         Long id
@@ -116,8 +116,7 @@ classDiagram
     Product "*" --> "1" Shop : shop
     CustomerOrder "1" *-- "1..*" OrderLine
     OrderLine "*" --> "1" Product
-    Shop "*" --> "1" UserAccount : owner (Sprint 3)
-    CustomerOrder "*" --> "1" UserAccount : customer (Sprint 3)
+    Shop "*" --> "0..1" UserAccount : owner
 ```
 
 Design notes:
@@ -143,6 +142,22 @@ Design notes:
   See open decisions.
 - **A merchant's orders** are found through `OrderLine → Product → Shop`, so `CustomerOrder` doesn't
   need a shop column. One order can contain products from several shops.
+
+### Merchant dashboard
+
+- `MerchantDashboardController` handles `/merchant/shops` and `/shops/{shopId}/orders`.
+  `SecurityConfig` requires the `MERCHANT` role, and the shared header shows **My shops** only to merchants.
+- `MerchantDashboardService.getShops` uses the authenticated username to query only owned shops,
+  sorted by name and id, and returns `ShopDetails` DTOs.
+- `getShopOrders` calls `ShopService.checkOwner` before querying orders: another owner gets 403,
+  a missing shop gets 404. The repository uses an `exists` query to find orders for the shop
+  and fetches their lines and products before the transaction ends.
+- The service filters each order to that shop's lines and computes its subtotal from saved
+  checkout prices. The resulting `OrderView` and `OrderLineView` DTOs contain no other shop's items
+  or sales totals. The full stored order and the customer's order history remain unchanged.
+- `merchant/shops.html` links to existing details, products, and edit pages, plus the shop's orders.
+  `merchant/orders.html` displays the filtered orders. Both use existing layout and table styles
+  and include messages for empty results.
 
 ## Testing strategy
 
@@ -179,16 +194,18 @@ To decide as a team (record the outcome here):
    `UserAccount` entity (`V2__create_user_accounts.sql`) and `MERCHANT` / `CUSTOMER` roles.
    - Passwords are stored as BCrypt hashes. Usernames are case-insensitive (stored in lowercase).
    - Public: home, search, catalogs, product pictures, the cart, `/login`, `/register`, and
-     `/actuator/health`. `MERCHANT`: every other `/shops/**` page. `CUSTOMER`: `/checkout/**`.
+     `/actuator/health`. `MERCHANT`: `/merchant/**` and every other `/shops/**` page.
+     `CUSTOMER`: `/checkout/**` and `/orders/**`.
      Everything else needs a login. A wrong role gets the 403 page (`templates/error/403.html`).
    - CSRF protection stays on; Thymeleaf adds the token to every `th:action` form.
    - A visitor's *Checkout* button is a `GET /checkout`, so Spring Security sends them to log in and
      then back to the cart, which survives the login because it lives in the session.
    - `DemoDataSeeder` creates `demo-merchant` and `demo-customer` (see the README) if they don't exist.
-   - Still to do in Sprint 3: `Shop` gains a required `owner`, and `CustomerOrder` gains a `customer`.
-     Shops that already exist on the live database get `demo-merchant` as their owner in the
-     migration, so `not null` can be added safely. On the live database that account already
-     exists by then, because the seeder created it on the deploy of #33.
+   - `Shop.owner` is a `UserAccount` relationship added by V4. New shops get the logged-in merchant
+     as owner. The column permits null for legacy data; the migration assigns existing shops to
+     `demo-merchant` when that account exists, and ownership checks reject unowned shops.
+   - `CustomerOrder.customerUsername` is the customer's username stored by V3, not an account
+     relationship. Customer order history queries this value; it is null for legacy orders.
 3. **JavaScript.** Plain server-rendered forms first. Add small JS/`fetch` calls (e.g.
    "add to cart" without a page reload) only where it clearly improves the demo.
 

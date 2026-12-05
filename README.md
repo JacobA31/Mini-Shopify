@@ -55,6 +55,18 @@ own at `/register`, or use the demo accounts that are created on startup (locall
 
 They are defined in `config/DemoDataSeeder`; keep this table in sync with it.
 
+### Merchant dashboard
+
+Log in as a merchant and click **My shops** (`/merchant/shops`). It lists only your shops, sorted
+by name, with links to each shop's details, products, edit page, and orders. You can also create
+a shop from this page. A new merchant sees an empty message until they create their first shop.
+
+**Orders** (`/shops/{shopId}/orders`) lists orders for that shop, newest first, with product names,
+quantities, prices paid, and a shop total. An order may include products from several shops:
+each shop's page shows only its own items and subtotal, using the prices saved at checkout.
+Only the owner can open the shop's orders (another merchant gets 403, an unknown shop gets 404).
+Customers cannot open either merchant page, and visitors are redirected to log in.
+
 ### End-to-end browser tests (Playwright)
 
 The Java tests never run JavaScript or click through pages in a browser,however, the Playwright tests in
@@ -108,6 +120,8 @@ and integration tests for every feature ([#16](https://github.com/JacobA31/Mini-
 - **Merchants** create a shop with a name, description, and tags, add products with a description,
   price, inventory, and an optional picture (JPEG, PNG, GIF, or WebP, up to 2 MB), and edit the shop and
   its products afterwards (including replacing or removing the picture).
+- **My shops** gives merchants management links for their own shops and shows each shop's orders,
+  with only that shop's purchased items and totals.
 - **Customers** search shops by name or tag, browse a shop's catalog with pictures, and put products in a
   cart kept in their session. They can change quantities or remove items, then check out.
 - **Checkout** runs in one transaction: it re-reads inventory, rejects anything out of stock, saves the
@@ -121,12 +135,8 @@ and integration tests for every feature ([#16](https://github.com/JacobA31/Mini-
 
 **Known gaps (going into Sprint 3):**
 
-- There is no login, so anyone can create or edit any shop.
-- After leaving the *Shop created* page, a merchant has no link back to their shop's details,
-  product list, or edit pages: those pages can only be reached by typing the URL.
 - The home page only shows shops after a search. There is no way to browse all shops.
 - The demo products have no pictures, and products without a picture show no placeholder.
-- Merchants can't see the orders placed in their shop.
 
 ## Plan for next sprint
 
