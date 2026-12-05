@@ -26,6 +26,7 @@
     <a class="brand" th:href="@{/}">Mini-Shopify</a>
     <!-- Visitors see every link; a merchant can't check out and a customer can't create shops -->
     <nav>
+        <a sec:authorize="hasRole('MERCHANT')" th:href="@{/merchant/shops}">My shops</a>
         <a sec:authorize="!hasRole('CUSTOMER')" th:href="@{/shops/new}">Create a shop</a>
         <a sec:authorize="!hasRole('MERCHANT')" th:href="@{/cart}">Cart</a>
         <a sec:authorize="hasRole('CUSTOMER')" th:href="@{/orders}">My orders</a>

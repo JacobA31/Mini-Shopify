@@ -5,7 +5,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Objects;
 
-/** Read-only view of a past order for the My orders pages. */
+/** Read-only order view; merchant pages include only one shop's lines and subtotal. */
 public final class OrderView {
 
     private final Long id;

@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('My shops')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="container">
+    <h1>My shops</h1>
+    <p><a th:href="@{/shops/new}">Create a shop</a></p>
+    <p th:if="${#lists.isEmpty(shops)}" class="muted">You haven't created any shops yet.</p>
+
+    <section th:each="shop : ${shops}" th:aria-labelledby="'shop-' + ${shop.id}">
+        <h2 th:id="'shop-' + ${shop.id}" th:text="${shop.name}">Shop name</h2>
+        <p th:if="${!#strings.isEmpty(shop.description)}" th:text="${shop.description}"></p>
+        <p>
+            <a th:href="@{/shops/{id}(id=${shop.id})}">Details</a> &middot;
+            <a th:href="@{/shops/{id}/products(id=${shop.id})}">Products</a> &middot;
+            <a th:href="@{/shops/{id}/edit(id=${shop.id})}">Edit shop</a> &middot;
+            <a th:href="@{/shops/{id}/orders(id=${shop.id})}">Orders</a>
+        </p>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

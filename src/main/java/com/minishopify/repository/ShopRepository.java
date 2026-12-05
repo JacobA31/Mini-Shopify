@@ -11,6 +11,9 @@ import java.util.List;
 public interface ShopRepository extends JpaRepository<Shop, Long> {
 
     @EntityGraph(attributePaths = "tags")
+    List<Shop> findByOwner_UsernameOrderByNameAscIdAsc(String username);
+
+    @EntityGraph(attributePaths = "tags")
     List<Shop> findByNameContainingIgnoreCase(String name);
 
     @EntityGraph(attributePaths = "tags")

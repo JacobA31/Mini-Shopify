@@ -92,6 +92,34 @@ class CustomerOrderRepositoryTest {
         assertThat(order.getCustomerUsername()).isNull();
     }
 
+    @Test
+    void shopQueryReturnsDistinctOrdersNewestFirstAndLoadsCompleteLines() {
+        Shop otherShop = shopRepository.save(new Shop("Other shop", null));
+        Product book = productRepository.save(new Product(otherShop, "Book", null, new BigDecimal("50.00"), 5));
+        CustomerOrder mixed = new CustomerOrder(LocalDateTime.of(2026, 12, 5, 12, 0), "alice");
+        mixed.addLine(new OrderLine(tarts, 1, tarts.getPrice()));
+        mixed.addLine(new OrderLine(syrup, 1, syrup.getPrice()));
+        mixed.addLine(new OrderLine(book, 1, book.getPrice()));
+        orderRepository.save(mixed);
+        CustomerOrder sameTime = order("bob", mixed.getPlacedAt(), tarts, 1);
+        order("carol", mixed.getPlacedAt().plusDays(1), book, 1);
+        entityManager.flush();
+        entityManager.clear();
+
+        List<CustomerOrder> orders = orderRepository.findOrdersForShop(tarts.getShop().getId());
+        entityManager.clear();
+
+        assertThat(orders).hasSize(6);
+        assertThat(orders).extracting(CustomerOrder::getId).doesNotHaveDuplicates();
+        assertThat(orders.subList(0, 2)).extracting(CustomerOrder::getId)
+                .containsExactly(sameTime.getId(), mixed.getId());
+        assertThat(orders.get(1).getLines()).extracting(line -> line.getProduct().getName())
+                .containsExactlyInAnyOrder("Butter tarts", "Maple syrup", "Book");
+        assertThat(orders.get(1).getLines()).allSatisfy(line ->
+                assertThat(line.getProduct().getShop().getName()).isNotBlank());
+        assertThat(orderRepository.findOrdersForShop(Long.MAX_VALUE)).isEmpty();
+    }
+
     private CustomerOrder order(String username, LocalDateTime placedAt, Product product, int quantity) {
         CustomerOrder order = new CustomerOrder(placedAt, username);
         order.addLine(new OrderLine(product, quantity, product.getPrice()));
