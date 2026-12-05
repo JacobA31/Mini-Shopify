@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Shop orders')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="container">
+    <p><a th:href="@{/merchant/shops}">&larr; My shops</a></p>
+    <h1 th:text="'Orders for ' + ${shop.name}">Shop orders</h1>
+    <p><a th:href="@{/shops/{id}(id=${shop.id})}">Shop details</a></p>
+    <p class="muted">Only this shop's items and totals are shown.</p>
+    <p th:if="${#lists.isEmpty(orders)}" class="muted">No orders have been placed in this shop yet.</p>
+
+    <section th:each="order : ${orders}" th:aria-labelledby="'order-' + ${order.id}">
+        <h2 th:id="'order-' + ${order.id}" th:text="'Order #' + ${order.id}">Order #1</h2>
+        <p class="muted" th:text="'Placed ' + ${#temporals.format(order.placedAt, 'yyyy-MM-dd HH:mm')}"></p>
+        <table class="cart-table">
+            <thead>
+            <tr>
+                <th scope="col">Product</th>
+                <th scope="col">Price paid</th>
+                <th scope="col">Quantity</th>
+                <th scope="col">Subtotal</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="line : ${order.lines}">
+                <td><a th:href="@{/products/{id}(id=${line.productId})}" th:text="${line.productName}">Product</a></td>
+                <td th:text="'$' + ${#numbers.formatDecimal(line.unitPrice, 1, 'COMMA', 2, 'POINT')}">$0.00</td>
+                <td th:text="${line.quantity}">1</td>
+                <td th:text="'$' + ${#numbers.formatDecimal(line.lineTotal, 1, 'COMMA', 2, 'POINT')}">$0.00</td>
+            </tr>
+            </tbody>
+            <tfoot>
+            <tr>
+                <th scope="row" colspan="3" th:text="'Shop total (' + ${order.itemCount} + ' items)'">Shop total</th>
+                <td class="cart-total"
+                    th:text="'$' + ${#numbers.formatDecimal(order.total, 1, 'COMMA', 2, 'POINT')}">$0.00</td>
+            </tr>
+            </tfoot>
+        </table>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

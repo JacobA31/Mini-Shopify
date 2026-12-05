@@ -5,6 +5,7 @@
 <header th:replace="~{fragments/layout :: header}"></header>
 
 <main class="container">
+    <p><a th:href="@{/merchant/shops}">&larr; My shops</a></p>
     <h1>Shop details</h1>
 
     <p class="flash flash-success" th:if="${shopSaved}">Changes saved.</p>
@@ -27,6 +28,7 @@
     <a th:href="@{/shops/{id}/products/new(id=${shopId})}">Add products to this shop</a>
 
     <a th:href="@{/shops/{id}/products(id=${shopId})}">View products</a>
+    <a th:href="@{/shops/{id}/orders(id=${shopId})}">View orders</a>
 </main>
 
 <footer th:replace="~{fragments/layout :: footer}"></footer>

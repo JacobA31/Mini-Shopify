@@ -19,7 +19,8 @@ import org.springframework.security.web.SecurityFilterChain;
  * <ul>
  *   <li>Public: home and search, shop catalogs, product pictures, the cart, login, registration,
  *       and {@code /actuator/health} (the Azure health check and CI smoke test use it).</li>
- *   <li>{@code MERCHANT}: every other {@code /shops/**} page (create, details, edit, products).</li>
+ *   <li>{@code MERCHANT}: {@code /merchant/**} and every other {@code /shops/**} page
+ *       (create, details, edit, products, shop orders).</li>
  *   <li>{@code CUSTOMER}: checkout, the order confirmation, and My orders ({@code /orders/**}).</li>
  *   <li>Anything else needs a login.</li>
  * </ul>
@@ -46,6 +47,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/products/*", "/products/*/image").permitAll()
                         .requestMatchers(HttpMethod.GET, "/shops/*/catalog", "/shops/*/products/*/image").permitAll()
                         .requestMatchers("/shops/**").hasRole("MERCHANT")
+                        .requestMatchers("/merchant/**").hasRole("MERCHANT")
                         .requestMatchers("/checkout", "/checkout/**").hasRole("CUSTOMER")
                         .requestMatchers("/orders", "/orders/**").hasRole("CUSTOMER")
                         .anyRequest().authenticated())
