@@ -128,4 +128,23 @@ class ShopRepositoryTest {
         assertTrue(shopRepository.findByOwner_UsernameOrderByNameAscIdAsc("nobody").isEmpty());
     }
 
+
+    @Test
+    void tagFilterFindsOnlyTaggedShopsWithAllTheirTags() {
+        List<Shop> coffeeShops = shopRepository.findByTags_NameIgnoreCase("coffee");
+
+        assertEquals(1, coffeeShops.size());
+        assertEquals("Corner Store", coffeeShops.get(0).getName());
+        // the shop's other tag is loaded too, not only the one that was filtered on
+        assertEquals(2, coffeeShops.get(0).getTags().size());
+    }
+
+    @Test
+    void tagNamesInUseAreSortedAndSkipUnusedTags() {
+        tagRepository.save(new Tag("unused"));
+        entityManager.flush();
+
+        assertEquals(List.of("books", "coffee"), tagRepository.findNamesInUse());
+    }
+
 }

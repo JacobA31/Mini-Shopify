@@ -19,4 +19,8 @@ public interface ShopRepository extends JpaRepository<Shop, Long> {
     @EntityGraph(attributePaths = "tags")
     List<Shop> findByTags_NameIgnoreCase(String tagName);
 
+    @Override
+    @EntityGraph(attributePaths = "tags")
+    List<Shop> findAll();
+
 }

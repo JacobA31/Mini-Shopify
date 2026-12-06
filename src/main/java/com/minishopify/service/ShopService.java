@@ -2,6 +2,7 @@ package com.minishopify.service;
 
 import com.minishopify.dto.ShopDetails;
 import com.minishopify.dto.ShopForm;
+import com.minishopify.dto.ShopListing;
 import com.minishopify.exception.NotShopOwnerException;
 import com.minishopify.exception.ShopNotFoundException;
 import com.minishopify.model.Shop;
@@ -14,6 +15,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -103,7 +106,44 @@ public class ShopService {
         String keyword = query.trim();
         Set<Shop> results = new LinkedHashSet<>(shopRepository.findByNameContainingIgnoreCase(keyword));
         results.addAll(shopRepository.findByTags_NameIgnoreCase(keyword));
-        return new ArrayList<>(results);
+        return sortedByName(results);
+    }
+
+    // What the home page shows. The search results if there is a search, otherwise the shops
+    // with the tag, otherwise every shop.
+    @Transactional(readOnly = true)
+    public ShopListing findShops(String query, String tag) {
+
+        if (query != null && !query.isBlank()) {
+            return new ShopListing(searchShops(query), query.trim(), null);
+        }
+
+        String tagName = normalizeTag(tag);
+        if (tagName != null) {
+            List<Shop> taggedShops = shopRepository.findByTags_NameIgnoreCase(tagName);
+            return new ShopListing(sortedByName(taggedShops), null, tagName);
+        }
+
+        return new ShopListing(sortedByName(shopRepository.findAll()), null, null);
+    }
+
+    @Transactional(readOnly = true)
+    public List<String> listTagNames() {
+        return tagRepository.findNamesInUse();
+    }
+
+    private static List<Shop> sortedByName(Collection<Shop> shops) {
+        List<Shop> sorted = new ArrayList<>(shops);
+        sorted.sort(Comparator.comparing(Shop::getName, String.CASE_INSENSITIVE_ORDER));
+        return sorted;
+    }
+
+    private static String normalizeTag(String tag) {
+        if (tag == null) {
+            return null;
+        }
+        String tagName = tag.trim().toLowerCase(Locale.ROOT);
+        return tagName.isEmpty() ? null : tagName;
     }
 
     // Copies a shop into a form.
@@ -139,12 +179,8 @@ public class ShopService {
         }
 
         for (String submittedTag : submittedTags) {
-            if (submittedTag == null) {
-                continue;
-            }
-
-            String tagName = submittedTag.trim().toLowerCase(Locale.ROOT);
-            if (!tagName.isEmpty()) {
+            String tagName = normalizeTag(submittedTag);
+            if (tagName != null) {
                 normalizedTags.add(tagName);
             }
         }

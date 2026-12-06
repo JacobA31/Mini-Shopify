@@ -1,6 +1,7 @@
 package com.minishopify.service;
 
 import com.minishopify.dto.ShopForm;
+import com.minishopify.dto.ShopListing;
 import com.minishopify.exception.NotShopOwnerException;
 import com.minishopify.model.Shop;
 import com.minishopify.model.Role;
@@ -21,6 +22,7 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -183,5 +185,58 @@ class ShopServiceTest {
         form.setTags(List.of("Coffee"));
 
         assertFalse(shopService.updateShop(1L, form));
+    }
+
+    @Test
+    void searchResultsAreSortedByNameIgnoringCase() {
+        Shop zebra = new Shop("Zebra Coffee", null);
+        Shop apple = new Shop("apple coffee", null);
+        Shop bean = new Shop("Bean Coffee", null);
+        when(shopRepository.findByNameContainingIgnoreCase("coffee")).thenReturn(List.of(zebra, apple));
+        when(shopRepository.findByTags_NameIgnoreCase("coffee")).thenReturn(List.of(bean));
+
+        List<String> names = shopService.searchShops("coffee").stream().map(Shop::getName).toList();
+
+        assertEquals(List.of("apple coffee", "Bean Coffee", "Zebra Coffee"), names);
+    }
+
+    @Test
+    void homePageListsEveryShopSortedByName() {
+        when(shopRepository.findAll()).thenReturn(List.of(new Shop("zebra Shop", null), new Shop("Apple Shop", null)));
+
+        ShopListing listing = shopService.findShops(null, null);
+
+        assertEquals(List.of("Apple Shop", "zebra Shop"), listing.shops().stream().map(Shop::getName).toList());
+        assertNull(listing.activeTag());
+    }
+
+    @Test
+    void tagFilterIsTrimmedAndCaseInsensitive() {
+        Shop shop = new Shop("Corner Store", null);
+        when(shopRepository.findByTags_NameIgnoreCase("coffee")).thenReturn(List.of(shop));
+
+        ShopListing listing = shopService.findShops(null, "  Coffee ");
+
+        assertEquals(List.of(shop), listing.shops());
+        assertEquals("coffee", listing.activeTag());
+    }
+
+    @Test
+    void blankTagShowsEveryShop() {
+        when(shopRepository.findAll()).thenReturn(List.of());
+
+        assertNull(shopService.findShops(null, "   ").activeTag());
+        verify(shopRepository, never()).findByTags_NameIgnoreCase(anyString());
+    }
+
+    @Test
+    void searchIgnoresTheTagFilter() {
+        when(shopRepository.findByNameContainingIgnoreCase("corner")).thenReturn(List.of(new Shop("Corner Store", null)));
+
+        ShopListing listing = shopService.findShops(" corner ", "coffee");
+
+        assertEquals("corner", listing.query());
+        assertNull(listing.activeTag());
+        verify(shopRepository, never()).findByTags_NameIgnoreCase("coffee");
     }
 }
