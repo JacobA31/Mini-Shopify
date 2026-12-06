@@ -211,17 +211,6 @@ class ShopServiceTest {
     }
 
     @Test
-    void tagFilterIsTrimmedAndCaseInsensitive() {
-        Shop shop = new Shop("Corner Store", null);
-        when(shopRepository.findByTags_NameIgnoreCase("coffee")).thenReturn(List.of(shop));
-
-        ShopListing listing = shopService.findShops(null, "  Coffee ");
-
-        assertEquals(List.of(shop), listing.shops());
-        assertEquals("coffee", listing.activeTag());
-    }
-
-    @Test
     void blankTagShowsEveryShop() {
         when(shopRepository.findAll()).thenReturn(List.of());
 

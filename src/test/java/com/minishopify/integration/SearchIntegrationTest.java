@@ -111,4 +111,50 @@ class SearchIntegrationTest {
                 .contains("Fresh coffee beans");
     }
 
+    @Test
+    void homePageListsallShopsSortedByName() throws Exception {
+        String id = UUID.randomUUID().toString();
+        Shop zen = saveShop("zen Shop " + id, null);
+        Shop apple = saveShop("Apple shop " + id, null);
+        Shop mango = saveShop("mango shop " + id, null);
+
+        HttpResponse<String> response = getPage("/");
+
+        assertThat(response.statusCode()).isEqualTo(200);
+        String body = response.body();
+        assertThat(body.indexOf(apple.getName())).isPositive();
+        assertThat(body.indexOf(apple.getName())).isLessThan(body.indexOf(mango.getName()));
+        assertThat(body.indexOf(mango.getName())).isLessThan(body.indexOf(zen.getName()));
+    }
+
+    @Test
+    void tagFilterShowsOnlyShopsWithThatTagSortedByName() throws Exception {
+        String tag = "filter-" + UUID.randomUUID();
+        Shop zen = saveShop("Zen Tagged " + UUID.randomUUID(), null, tag);
+        Shop apple = saveShop("apple Tagged " + UUID.randomUUID(), null, tag, "bakery");
+        Shop untagged = saveShop("Untagged " + UUID.randomUUID(), null, "tea");
+
+        HttpResponse<String> response = getPage("/?tag=" + tag.toUpperCase(Locale.ROOT));
+
+        assertThat(response.statusCode()).isEqualTo(200);
+        String body = response.body();
+        assertThat(body)
+                .contains(apple.getName())
+                .contains(zen.getName())
+                .doesNotContain(untagged.getName())
+                .contains("Showing shops tagged")
+                .contains("Clear filter")
+                .contains("href=\"/?tag=" + tag + "\"");
+        assertThat(body.indexOf(apple.getName())).isLessThan(body.indexOf(zen.getName()));
+    }
+
+    @Test
+    void unknownTagShowsNoShopsFound() throws Exception {
+        HttpResponse<String> response = getPage("/?tag=no-such-tag-" + UUID.randomUUID());
+
+        assertThat(response.statusCode()).isEqualTo(200);
+        assertThat(response.body())
+                .contains("No shops found.")
+                .doesNotContain("class=\"shop-card\"");
+    }
 }

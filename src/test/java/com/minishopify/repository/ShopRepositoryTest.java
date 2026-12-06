@@ -135,7 +135,6 @@ class ShopRepositoryTest {
 
         assertEquals(1, coffeeShops.size());
         assertEquals("Corner Store", coffeeShops.get(0).getName());
-        // the shop's other tag is loaded too, not only the one that was filtered on
         assertEquals(2, coffeeShops.get(0).getTags().size());
     }
 

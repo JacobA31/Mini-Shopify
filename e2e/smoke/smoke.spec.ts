@@ -22,7 +22,7 @@ test("a customer can search shops by tag and open a catalog", async ({ page }) =
     const firstShop = page.locator(".shop-card").filter({ hasText: "coffee" }).first();
     await expect(firstShop).toBeVisible();
 
-    const shopLink = firstShop.getByRole("link");
+    const shopLink = firstShop.getByRole("link").first();
     const shopName = (await shopLink.textContent())?.trim() ?? "";
     await shopLink.click();
 
