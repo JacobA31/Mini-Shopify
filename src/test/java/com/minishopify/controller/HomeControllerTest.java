@@ -2,9 +2,8 @@ package com.minishopify.controller;
 
 import com.minishopify.config.SecurityConfig;
 import org.springframework.context.annotation.Import;
+import com.minishopify.dto.ShopDetails;
 import com.minishopify.dto.ShopListing;
-import com.minishopify.model.Shop;
-import com.minishopify.model.Tag;
 import com.minishopify.service.ShopService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -52,8 +51,7 @@ class HomeControllerTest {
 
     @Test
     void searchRendersMatchingShopsWithTags() throws Exception {
-        Shop shop = new Shop("Coffee Shop", "Fresh coffee");
-        shop.addTag(new Tag("espresso"));
+        ShopDetails shop = new ShopDetails(1L, "Coffee Shop", "Fresh coffee", List.of("espresso"));
         when(shopService.hasShops()).thenReturn(true);
         when(shopService.findShops("coffee", null)).thenReturn(new ShopListing(List.of(shop), "coffee", null));
 
@@ -79,7 +77,7 @@ class HomeControllerTest {
     void homePageListsEveryShopAndTheTagFilter() throws Exception {
         when(shopService.hasShops()).thenReturn(true);
         when(shopService.findShops(null, null)).thenReturn(
-                new ShopListing(List.of(new Shop("Book shop", null), new Shop("Coffee shop", null)), null, null));
+                new ShopListing(List.of(new ShopDetails(1L, "Book shop", null, List.of()), new ShopDetails(2L, "Coffee shop", null, List.of())), null, null));
         when(shopService.listTagNames()).thenReturn(List.of("coffee"));
 
         mockMvc.perform(get("/"))
@@ -92,8 +90,7 @@ class HomeControllerTest {
 
     @Test
     void tagFilterShowsTheTagAndAClearLink() throws Exception {
-        Shop shop = new Shop("Corner Store", null);
-        shop.addTag(new Tag("coffee"));
+        ShopDetails shop = new ShopDetails(1L, "Corner Store", null, List.of("coffee"));
         when(shopService.hasShops()).thenReturn(true);
         when(shopService.findShops(null, "coffee")).thenReturn(new ShopListing(List.of(shop), null, "coffee"));
 

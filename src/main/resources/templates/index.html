@@ -40,8 +40,8 @@
         <li class="shop-card" th:each="shop : ${shops}">
             <strong><a th:href="@{/shops/{id}/catalog(id=${shop.id})}" th:text="${shop.name}">Shop name</a></strong>
             <p th:text="${shop.description}">Description</p>
-            <a class="shop-tag" th:each="tag : ${shop.tags}" th:href="@{/(tag=${tag.name})}"
-               th:aria-label="'Show shops tagged ' + ${tag.name}" th:text="${tag.name}">tag</a>
+            <a class="shop-tag" th:each="tag : ${shop.tags}" th:href="@{/(tag=${tag})}"
+               th:aria-label="'Show shops tagged ' + ${tag}" th:text="${tag}">tag</a>
         </li>
     </ul>
 </main>

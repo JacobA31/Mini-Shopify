@@ -115,16 +115,16 @@ public class ShopService {
     public ShopListing findShops(String query, String tag) {
 
         if (query != null && !query.isBlank()) {
-            return new ShopListing(searchShops(query), query.trim(), null);
+            return new ShopListing(toDetailsList(searchShops(query)), query.trim(), null);
         }
 
         String tagName = normalizeTag(tag);
         if (tagName != null) {
             List<Shop> taggedShops = shopRepository.findByTags_NameIgnoreCase(tagName);
-            return new ShopListing(sortedByName(taggedShops), null, tagName);
+            return new ShopListing(toDetailsList(sortedByName(taggedShops)), null, tagName);
         }
 
-        return new ShopListing(sortedByName(shopRepository.findAll()), null, null);
+        return new ShopListing(toDetailsList(sortedByName(shopRepository.findAll())), null, null);
     }
 
     @Transactional(readOnly = true)
@@ -157,6 +157,10 @@ public class ShopService {
 
     private static ShopDetails toDetails(Shop shop) {
         return new ShopDetails(shop.getId(), shop.getName(), shop.getDescription(), sortedTagNames(shop));
+    }
+
+    private static List<ShopDetails> toDetailsList(List<Shop> shops) {
+        return shops.stream().map(ShopService::toDetails).toList();
     }
 
     private static List<String> sortedTagNames(Shop shop) {

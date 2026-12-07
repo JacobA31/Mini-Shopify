@@ -1,6 +1,7 @@
 package com.minishopify.service;
 
 import com.minishopify.dto.ShopForm;
+import com.minishopify.dto.ShopDetails;
 import com.minishopify.dto.ShopListing;
 import com.minishopify.exception.NotShopOwnerException;
 import com.minishopify.model.Shop;
@@ -206,7 +207,7 @@ class ShopServiceTest {
 
         ShopListing listing = shopService.findShops(null, null);
 
-        assertEquals(List.of("Apple Shop", "zebra Shop"), listing.shops().stream().map(Shop::getName).toList());
+        assertEquals(List.of("Apple Shop", "zebra Shop"), listing.shops().stream().map(ShopDetails::getName).toList());
         assertNull(listing.activeTag());
     }
 
