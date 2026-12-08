@@ -17,8 +17,9 @@ import org.springframework.security.web.SecurityFilterChain;
  * Who can open which pages, plus form login and logout.
  *
  * <ul>
- *   <li>Public: home and search, shop catalogs, product pictures, the cart, login, registration,
- *       and {@code /actuator/health} (the Azure health check and CI smoke test use it).</li>
+ *   <li>Public: home and search, shop catalogs, product details and pictures, the cart, login,
+ *       registration, static files (CSS, JS, and the placeholder picture in {@code /images}), and
+ *       {@code /actuator/health} (the Azure health check and CI smoke test use it).</li>
  *   <li>{@code MERCHANT}: {@code /merchant/**} and every other {@code /shops/**} page
  *       (create, details, edit, products, shop orders).</li>
  *   <li>{@code CUSTOMER}: checkout, the order confirmation, and My orders ({@code /orders/**}).</li>
@@ -41,7 +42,8 @@ public class SecurityConfig {
     public SecurityFilterChain appSecurity(HttpSecurity http) throws Exception {
         http
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/", "/login", "/register", "/error", "/css/**", "/js/**").permitAll()
+                        .requestMatchers("/", "/login", "/register", "/error", "/css/**", "/js/**", "/images/**")
+                        .permitAll()
                         .requestMatchers("/actuator/health").permitAll()
                         .requestMatchers("/cart", "/cart/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/products/*", "/products/*/image").permitAll()

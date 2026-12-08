@@ -120,6 +120,30 @@ class SecurityIntegrationTest {
         assertThat(get("/").body()).contains("Log in", "Register", "Create a shop", "Cart");
     }
 
+    // tarts has no picture, so the catalog shows the placeholder, which visitors must be able to load
+    @Test
+    void visitorsCanLoadThePlaceholderPicture() throws Exception {
+        assertThat(get("/shops/" + shop.getId() + "/catalog").body()).contains("/images/placeholder.svg");
+
+        HttpResponse<String> placeholder = get("/images/placeholder.svg");
+
+        assertThat(placeholder.statusCode()).isEqualTo(200);
+        assertThat(placeholder.headers().firstValue("Content-Type")).hasValueSatisfying(
+                type -> assertThat(type).startsWith("image/svg+xml"));
+    }
+
+    // Before /images/** was public, the placeholder request was saved as the page to return to,
+    // so a visitor who then logged in landed on the SVG file
+    @Test
+    void visitorWhoBrowsedACatalogLogsInWithoutLandingOnThePlaceholder() throws Exception {
+        get("/shops/" + shop.getId() + "/catalog");
+        get("/images/placeholder.svg");
+
+        HttpResponse<String> login = WebLogin.logIn(ownerUsername, WebLogin.PASSWORD, http, port);
+
+        assertThat(redirectPath(login)).isEqualTo("/");
+    }
+
     @Test
     void merchantPagesSendVisitorsToTheLoginPage() throws Exception {
         for (String path : merchantPages()) {

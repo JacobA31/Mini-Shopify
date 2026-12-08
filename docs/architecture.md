@@ -304,7 +304,7 @@ Design notes:
 | End-to-end           | Playwright (Chromium, Firefox, WebKit) | Create a shop, search by tag, cart and checkout, inventory limit | `e2e/*.spec.ts`                    |
 | Smoke                | Playwright                            | Read-only checks against the live app after each deploy | `e2e/smoke/`                       |
 
-Every PR that adds behaviour should add tests. `./mvnw verify` runs all the Java tests (249 at the
+Every PR that adds behaviour should add tests. `./mvnw verify` runs all the Java tests (252 at the
 final release), locally and in CI. `npm run test:js` and `npm run test:e2e` run the Node tests.
 CI runs all of them, and deploys only if every job passes (see `.github/workflows/ci-cd.yml`).
 

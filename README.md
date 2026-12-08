@@ -107,7 +107,7 @@ _Summarised from the [Kanban board](https://github.com/users/JacobA31/projects/4
 Keep this in sync with the board before every milestone._
 
 **Sprint 3 ([Sprint 3 – Final](https://github.com/JacobA31/Mini-Shopify/milestone/3), demo Dec 10):**
-All planned features are completed and deployed. 249 Java tests pass, plus the Jasmine and
+All planned features are completed and deployed. 252 Java tests pass, plus the Jasmine and
 Playwright tests, all run in CI.
 
 | Column        | Issue                                                                                                                    | Owner          |
@@ -147,7 +147,7 @@ and integration tests for every feature ([#16](https://github.com/JacobA31/Mini-
 - **Accounts:** anyone can register as a merchant or a customer and log in. Visitors can browse,
   search, and fill a cart without an account. Merchants manage shops, and customers check out
   (see [Demo accounts](#demo-accounts)).
-- **Merchants** create a shop with a name, description, and tags, add products with a description,
+- **Merchants** create a shop with a name, description, and tags, add products with a description (up to 255 characters),
   price, inventory, and an optional picture (JPEG, PNG, GIF, or WebP, up to 2 MB), and edit the shop and
   its products afterwards (including replacing or removing the picture). A shop belongs to the merchant
   who created it, and only that merchant can open its management pages. Another merchant gets the 403 page.
