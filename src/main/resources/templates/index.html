@@ -8,18 +8,40 @@
     <h1>Mini-Shopify</h1>
 
     <form class="search-bar" th:action="@{/}" method="get">
-        <input type="text" name="query" th:value="${query}" placeholder="Search by shop name or tag">
+        <input type="text" name="query" th:value="${query}" placeholder="Search by shop name or tag"
+               aria-label="Search by shop name or tag">
         <button type="submit">Search</button>
     </form>
 
-    <p th:if="${shops != null and shops.isEmpty()}">No shops found.</p>
+    <nav class="tag-filter" aria-label="Filter shops by tag" th:if="${!#lists.isEmpty(tags)}">
+        <span class="tag-filter-label">Filter by tag:</span>
+        <a th:href="@{/}" class="shop-tag"
+           th:classappend="${activeTag == null and query == null} ? 'active'"
+           th:aria-current="${activeTag == null and query == null} ? 'page'">All</a>
+        <a th:each="tagName : ${tags}" th:href="@{/(tag=${tagName})}" class="shop-tag"
+           th:classappend="${tagName == activeTag} ? 'active'"
+           th:aria-current="${tagName == activeTag} ? 'page'"
+           th:text="${tagName}">tag</a>
+    </nav>
+
+    <p class="active-filter" th:if="${activeTag != null}">
+        Showing shops tagged <strong th:text="${activeTag}">tag</strong>.
+        <a th:href="@{/}">Clear filter</a>
+    </p>
+    <p class="active-filter" th:if="${query != null}">
+        Results for <strong th:text="${query}">search</strong>.
+        <a th:href="@{/}">Clear search</a>
+    </p>
+
+    <p th:if="${hasShops and #lists.isEmpty(shops)}">No shops found.</p>
     <p th:unless="${hasShops}">Create a shop to get started.</p>
 
-    <ul class="shop-list" th:if="${shops != null}">
+    <ul class="shop-list" th:if="${!#lists.isEmpty(shops)}">
         <li class="shop-card" th:each="shop : ${shops}">
             <strong><a th:href="@{/shops/{id}/catalog(id=${shop.id})}" th:text="${shop.name}">Shop name</a></strong>
             <p th:text="${shop.description}">Description</p>
-            <span class="shop-tag" th:each="tag : ${shop.tags}" th:text="${tag.name}">tag</span>
+            <a class="shop-tag" th:each="tag : ${shop.tags}" th:href="@{/(tag=${tag})}"
+               th:aria-label="'Show shops tagged ' + ${tag}" th:text="${tag}">tag</a>
         </li>
     </ul>
 </main>

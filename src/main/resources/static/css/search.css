@@ -43,12 +43,66 @@
     color: var(--color-muted);
 }
 
+.shop-card strong a {
+    color: inherit;
+    font-size: 1.1rem;
+    text-decoration: none;
+    background: linear-gradient(var(--color-primary), var(--color-primary)) left bottom / 0 2px no-repeat;
+    transition: background-size 0.25s ease, color 0.25s ease;
+}
+
+.shop-card strong a:hover,
+.shop-card strong a:focus-visible {
+    color: var(--color-primary);
+    background-size: 100% 2px;
+}
+
 .shop-tag {
     display: inline-block;
     margin-right: 0.4rem;
-    padding: 0.1rem 0.6rem;
+    padding: 0.05rem 0.6rem 0.15rem;
     border-radius: 999px;
     background: #e8f5e9;
     color: var(--color-primary);
     font-size: 0.85rem;
+}
+
+.tag-filter {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+    margin-bottom: 1rem;
+}
+
+.tag-filter-label {
+    color: var(--color-muted);
+    margin-right: 0.2rem;
+}
+
+a.shop-tag {
+    text-decoration: none;
+}
+
+a.shop-tag:hover {
+    text-decoration: underline;
+}
+
+.shop-tag.active {
+    background: var(--color-primary);
+    color: #fff;
+}
+
+.active-filter {
+    color: var(--color-muted);
+}
+
+.active-filter a {
+    margin-left: 0.25rem;
+    color: var(--color-primary);
+    text-decoration: none;
+}
+
+.active-filter a:hover {
+    text-decoration: underline;
 }

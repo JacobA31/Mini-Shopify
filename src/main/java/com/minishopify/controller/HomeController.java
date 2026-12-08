@@ -1,5 +1,6 @@
 package com.minishopify.controller;
 
+import com.minishopify.dto.ShopListing;
 import com.minishopify.service.ShopService;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -7,7 +8,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
 /**
- * Home page: lists shops and searches them by name or tag
+ * Home page: lists every shop A-Z, filters them by tag, and searches them by name or tag.
  */
 @Controller
 public class HomeController {
@@ -19,13 +20,15 @@ public class HomeController {
     }
 
     @GetMapping("/")
-    public String home(@RequestParam(name = "query", required = false) String query, Model model) {
-        model.addAttribute("query", query);
+    public String home(@RequestParam(name = "query", required = false) String query,
+                       @RequestParam(name = "tag", required = false) String tag,
+                       Model model) {
+        ShopListing listing = shopService.findShops(query, tag);
+        model.addAttribute("shops", listing.shops());
+        model.addAttribute("query", listing.query());
+        model.addAttribute("activeTag", listing.activeTag());
+        model.addAttribute("tags", shopService.listTagNames());
         model.addAttribute("hasShops", shopService.hasShops());
-
-        if (query != null && !query.isBlank()) {
-            model.addAttribute("shops", shopService.searchShops(query));
-        }
         return "index";
     }
 
