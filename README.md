@@ -123,7 +123,7 @@ Playwright tests, all run in CI.
 | Completed     | [#37](https://github.com/JacobA31/Mini-Shopify/issues/37) Selenium WebDriver test for removing a product picture         | radhepatel55   |
 | Completed     | [#38](https://github.com/JacobA31/Mini-Shopify/issues/38) Jasmine + jsdom unit tests for the shop form tag chips         | FareedElbokl   |
 | Completed     | [#39](https://github.com/JacobA31/Mini-Shopify/issues/39) Set up Playwright and add a search-by-tag end-to-end test      | tabiafarid     |
-| In progress   | [#34](https://github.com/JacobA31/Mini-Shopify/issues/34) Final pass: README, UML, DB schema, and architecture doc       | JacobA31       |
+| Completed     | [#34](https://github.com/JacobA31/Mini-Shopify/issues/34) Final pass: README, UML, DB schema, and architecture doc       | JacobA31       |
 
 **Sprint 2 ([Sprint 2 – Alpha](https://github.com/JacobA31/Mini-Shopify/milestone/2), demo Nov 26):**
 All 5 planned features completed and deployed. 138 tests pass in CI.
