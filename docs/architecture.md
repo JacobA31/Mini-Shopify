@@ -115,8 +115,8 @@ src/main/resources/
 ├── application-azure.properties    Overrides for the live app (H2 file on /home)
 ├── db/migration/ Flyway migrations V1__ to V4__: the DB schema (see CONTRIBUTING.md)
 ├── demo-images/  Pictures for the demo products, loaded by DemoDataSeeder
-├── templates/    Thymeleaf views, one folder per feature (shops/, products/, cart/, checkout/,
-│   │             orders/, merchant/, account/), plus error/403.html and error/404.html
+├── templates/    Thymeleaf views: index.html (home page), one folder per feature (shops/, products/,
+│   │             cart/, checkout/, orders/, merchant/, account/), and error/403.html and error/404.html
 │   ├── fragments/layout.html          Shared <head>, header with role-based navigation, and footer
 │   └── fragments/product-image.html   A product's picture, or the placeholder
 └── static/       css/, js/ (shop-form.js: tag chips; product-form.js: remove a picture), images/placeholder.svg
@@ -247,6 +247,7 @@ Design notes:
 | `/cart`, `POST /cart/add`, `/cart/update`, `/cart/remove`         | `CartController`             | Everyone        |
 | `GET/POST /login`, `GET/POST /register`, `POST /logout`           | `AccountController` / Spring Security | Everyone |
 | `/actuator/health`                                                | Spring Boot Actuator         | Everyone (Azure health check, CI smoke test) |
+| `/css/**`, `/js/**`, `/images/**`, `/error`                       | Static files / Spring Boot   | Everyone        |
 | `GET /shops/new`, `POST /shops`, `GET /shops/created`             | `ShopController`             | `MERCHANT`      |
 | `GET /shops/{id}`, `GET/POST /shops/{id}/edit`                    | `ShopController`             | `MERCHANT`, owner only |
 | `/shops/{id}/products`, `.../products/new`, `.../products/{id}/edit` | `ProductController`       | `MERCHANT`, owner only |
@@ -298,7 +299,7 @@ Design notes:
 | Unit                 | Plain JUnit + Mockito                 | Service logic with mocked repositories  | `service/*Test`, `config/DemoDataSeederTest`, `dto/*Test` |
 | Web slice            | `@WebMvcTest` + `MockMvc`             | Controller routing, validation, views, role rules | `controller/*ControllerTest`       |
 | Persistence slice    | `@DataJpaTest`                        | Custom repository queries, mappings     | `repository/*RepositoryTest`       |
-| Integration          | `@SpringBootTest` + `MockMvc`         | A full use case through all layers, including security | `integration/*IntegrationTest`     |
+| Integration          | `@SpringBootTest` (random port) + `HttpClient` | A full use case through all layers over real HTTP, with login, session cookie, and CSRF | `integration/*IntegrationTest`     |
 | Browser (Java)       | Selenium WebDriver + Chrome           | Adding a product picture, then removing it while editing | `ui/ProductImageBrowserTest`       |
 | JavaScript unit      | Jasmine + jsdom                       | `shop-form.js` and `product-form.js` against the real templates | `src/test/js/*.spec.js`            |
 | End-to-end           | Playwright (Chromium, Firefox, WebKit) | Create a shop, search by tag, cart and checkout, inventory limit | `e2e/*.spec.ts`                    |
@@ -334,7 +335,7 @@ All three were decided as a team. The outcomes are recorded here:
      Registration requires a 3–30 character username and an 8–72 character password (BCrypt only
      reads 72 bytes).
    - Public: home, search, catalogs, product details, product pictures, the cart, `/login`, `/register`,
-     and `/actuator/health`. `MERCHANT`: `/merchant/**` and every other `/shops/**` page.
+     static files (CSS, JS, and the placeholder picture), and `/actuator/health`. `MERCHANT`: `/merchant/**` and every other `/shops/**` page.
      `CUSTOMER`: `/checkout/**` and `/orders/**`.
      Everything else needs a login. A wrong role gets the 403 page (`templates/error/403.html`).
      See [Security and pages](#security-and-pages) for the full table.
