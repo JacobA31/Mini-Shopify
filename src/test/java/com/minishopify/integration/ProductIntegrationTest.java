@@ -174,6 +174,28 @@ class ProductIntegrationTest {
         assertThat(productRepository.findByShopId(shop.getId())).isEmpty();
     }
 
+    // The column is varchar(255): a longer description must be a form error, not a database error (500)
+    @Test
+    void descriptionLongerThanTheColumnIsRejectedWithoutSaving() throws Exception {
+        Shop shop = createShop();
+        String path = "/shops/" + shop.getId() + "/products";
+
+        HttpResponse<String> tooLong = postForm(path, "name=Long+one&description=" + "x".repeat(256)
+            + "&price=1.00&inventory=1");
+
+        assertThat(tooLong.statusCode()).isEqualTo(200);
+        assertThat(tooLong.body()).contains("Description must be at most 255 characters");
+        assertThat(productRepository.findByShopId(shop.getId())).isEmpty();
+
+        HttpResponse<String> longest = postForm(path, "name=Longest+allowed&description=" + "x".repeat(255)
+            + "&price=1.00&inventory=1");
+
+        assertThat(longest.statusCode()).isBetween(300, 399);
+        assertThat(productRepository.findByShopId(shop.getId()))
+            .extracting(Product::getDescription)
+            .containsExactly("x".repeat(255));
+    }
+
     @Test
     void productOnlyAppearsInItsOwnShop() throws Exception {
         Shop shop = createShop();

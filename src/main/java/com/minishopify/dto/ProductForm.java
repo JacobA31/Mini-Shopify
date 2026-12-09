@@ -16,7 +16,8 @@ public class ProductForm {
     @Size(max = 100)
     private String name;
 
-    @Size(max = 750)
+    // Same limit as the products.description column (varchar(255) in V1)
+    @Size(max = 255, message = "Description must be at most 255 characters")
     private String description;
 
     @NotNull(message = "Price is required")
